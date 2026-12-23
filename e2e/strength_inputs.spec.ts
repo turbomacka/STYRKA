@@ -34,7 +34,7 @@ test('incomplete entries can be postponed and source choice does not delete conf
   await expect(squat.getByRole('button',{name:/Vikt set 1/})).toContainText('Välj vikt');
   await page.getByRole('button', { name: 'Tillbaka', exact: true }).click();
   await page.getByRole('link', { name: 'Profil', exact: true }).click();
-  await page.getByRole('link', { name: 'Övningar: nivå, viktsteg och maxvärden' }).click();
+  await page.getByRole('link', { name: 'Övningar: viktsteg, maxvärden och styrkeuppgifter' }).click();
   await expect(page.getByRole('group', { name: 'Max för 1 repetition', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('100');
   await expect(page.getByRole('group', { name: 'Ett vanligt träningsset', exact: true })).toHaveCount(0);
 });

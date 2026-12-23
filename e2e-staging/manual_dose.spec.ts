@@ -32,7 +32,7 @@ test('published manual dose: actual lower load persists and easy sets support a 
       expect(result.error).toBeNull();
       return result.data?.map(s => ({ kg: Number(s.actual_kg), reps: s.actual_reps, effort: s.perceived_effort }));
     }, { timeout: 30_000 }).toEqual([
-      { kg: 50, reps: 10, effort: 'easy' }, { kg: 50, reps: 10, effort: 'easy' },
+      { kg: 50, reps: 10, effort: 'easy' }, { kg: 50, reps: 10, effort: 'easy' }, { kg: 50, reps: 10, effort: 'easy' },
     ]);
   } finally {
     await page.close().catch(() => {});

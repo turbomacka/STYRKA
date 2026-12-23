@@ -64,7 +64,7 @@ test('Balans under Utveckling: tomläge, fördelning, förslag, förhandsvisning
   await expect(section.getByText('Vi behöver fler jämförbara prestationer innan vi kan jämföra utvecklingen mellan övningar.')).toBeVisible();
   await expect(section.getByText(/Balans är en hjälp att förstå och planera din träning\. Den kan inte avgöra om du kommer att skadas\./)).toBeVisible();
   // Högst ett förslag, transparent underlag.
-  await expect(section.getByText(/Du har tränat mindre vertikalt drag än planerat i dina genomförda pass \(0 av 4 planerade arbetsset\)/)).toBeVisible();
+  await expect(section.getByText(/Du har tränat mindre horisontell press än planerat i dina genomförda pass \(1 av 6 planerade arbetsset\)/)).toBeVisible();
   await expect(section.getByRole('button', { name: 'Visa möjlig justering' })).toHaveCount(1);
   await shot('BAL-1-balans');
   await axe(page, 'balans-data');
@@ -89,7 +89,7 @@ test('Balans under Utveckling: tomläge, fördelning, förslag, förhandsvisning
     await page.reload();
     await expect(section.getByRole('heading', { name: 'Ditt nästa steg' })).toBeVisible();
     // Samma kandidat återkommer inte; en annan, sakligt skild kandidat (näst största lucka) får visas.
-    await expect(section.getByText(/mindre vertikalt drag än planerat/)).toHaveCount(0);
+    await expect(section.getByText(/mindre horisontell press än planerat/)).toHaveCount(0);
     await expect(section.getByRole('button', { name: 'Visa möjlig justering' })).toHaveCount(await section.getByText(/än planerat i dina genomförda pass/).count());
   }
   await page.getByRole('link', { name: 'Plan', exact: true }).click();

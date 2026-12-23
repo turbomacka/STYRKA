@@ -123,6 +123,13 @@ Körs efter sista ändring i `d:\Projekt\STYRKA\adaptive-capacity-profile` (exak
 * `npx vitest run --project ui` (**känd lokal begränsning:** Node `v22.13.0` / `undici@8.12.3`; ska granskas i GitHub Actions med Node 24)
 * DB- och E2E-sviter körs i GitHub Actions (`db-and-e2e`-jobbet) eftersom lokal Supabase/Docker inte startades i denna körning.
 
+### Uppdaterade E2E-förväntningar för v2.4.0
+
+Efter CI-körning `51309669103` (där `build-and-unit` och `db` var gröna) och lokal körning av Playwright på Node 24 justerades sex E2E-filer för avsiktliga v2.4.0-förändringar (inga app-fel):
+* `e2e/introScenario.ts`, `e2e/strength_inputs.spec.ts` och `e2e-staging/smoke.spec.ts`: uppdaterad länketikett från `Övningar: nivå, viktsteg och maxvärden` till `Övningar: viktsteg, maxvärden och styrkeuppgifter` (efter borttagning av `experience`/`nivå`).
+* `e2e/balance.spec.ts`: efter borttagning av `NOVICE_MAX_SETS = 2` ger A/B/C-rotationen nu störst lucka i `horisontell press (1 av 6 planerade arbetsset)` i stället för `vertikalt drag (0 av 4)`.
+* `e2e/manualDoseScenario.ts` och `e2e-staging/manual_dose.spec.ts`: Pass 1 har 3 arbetsset (`50 kg × 10 reps · Lätt`), Pass 3 (lätt dag) härleder separat dos `2 × 12 reps · 42,5 kg` i stället för `2 × 11 reps · 50 kg`, och Pass 4 (tung dag) föreslår `3 × 3 reps · 52,5 kg` i stället för `2 × 8 reps`.
+
 ### Staging och manuell PWA-kontroll
 
 Staging har **inte** publicerats i denna arbetsomgång (enbart push till GitHub). För publicering enligt `docs/RELEASE_RUNBOOK.md`:

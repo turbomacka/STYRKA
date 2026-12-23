@@ -122,7 +122,7 @@ test('staging: inloggning, intro, pass med synk till staging-databasen, utan CSP
     await page.getByRole('link', { name: 'Profil', exact: true }).click();
     await page.getByRole('radio', { name: 'Ljust', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await page.getByRole('link', { name: 'Övningar: nivå, viktsteg och maxvärden' }).click();
+    await page.getByRole('link', { name: 'Övningar: viktsteg, maxvärden och styrkeuppgifter' }).click();
     await expect(page.getByRole('group', { name: 'Max för 1 repetition', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('100');
     await expect(page.getByRole('group', { name: 'Max för 3 repetitioner', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('90');
     await expect(page.getByRole('group', { name: 'Ett vanligt träningsset', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('75');

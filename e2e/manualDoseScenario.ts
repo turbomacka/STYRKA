@@ -28,8 +28,8 @@ export async function runManualDoseScenario(page:Page,dir:string):Promise<void> 
   await page.getByLabel('Detaljer och nästa förslag för Knäböj',{exact:true}).click();
   await expect(comparison).toContainText('Du markerade seten som lätta.');
   // A category change alone must not suppress a supported trial from the chosen dose.
-  // C's light day adds one repetition; A's heavy day can use the supported weight step.
-  await expect(comparison).toContainText(/Nästa förslag: 2 × 11 reps · 50 kg/);
+  // C's light day derives a lower-load, higher-rep dose from the actual 50 kg work; A's heavy day tries the supported weight step.
+  await expect(comparison).toContainText(/Nästa förslag: 2 × 12 reps · 42,5 kg/);
   await expect(comparison).toContainText('Dina genomförda pass ger stöd för att prova ett litet steg');
   await expect(comparison).toContainText('Förslagen är preliminära');
   const before=await comparison.innerText();
@@ -42,6 +42,6 @@ export async function runManualDoseScenario(page:Page,dir:string):Promise<void> 
   await future.locator('.plan-row-head').click();
   const squat=future.locator('.ex-line').filter({hasText:'Knäböj'});
   await expect(squat).toContainText(/52[,.]5 kg/);
-  await expect(squat).toContainText('2 × 8 reps');
+  await expect(squat).toContainText('3 × 3 reps');
   await page.screenshot({path:`${dir}/future-comparable-trial.png`,fullPage:true});
 }

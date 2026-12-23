@@ -81,7 +81,7 @@ export async function independentIntro(page: Page, context: BrowserContext, dir:
     await page.getByRole('button', { name: 'Skapa min plan', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Min träningsplan' })).toBeVisible();
     await page.getByRole('link', { name: 'Profil', exact: true }).click();
-    await page.getByRole('link', { name: 'Övningar: nivå, viktsteg och maxvärden' }).click();
+    await page.getByRole('link', { name: 'Övningar: viktsteg, maxvärden och styrkeuppgifter' }).click();
     await expect(page.getByRole('group', { name: 'Max för 1 repetition', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('100');
     await expect(page.getByRole('group', { name: 'Max för 3 repetitioner', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('92,5');
     await expect(page.getByRole('group', { name: 'Ett vanligt träningsset', exact: true }).getByLabel('Vikt (kg)', { exact: true })).toHaveValue('70');
