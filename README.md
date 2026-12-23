@@ -49,18 +49,19 @@ src/science/      evidensregister (källor, påståenden, metodregler) för den 
 supabase/         config + migrationer (001/002 oförändrade från paketet, 003 tillägg + RPC, 004 övningsbyte)
 ```
 
-Användarspärrar och säkerhetsgränser har högsta prioritet. För adaptiv progression, dos och återhämtning gäller [den samlade modellen 2.1](docs/ADAPTATION-IMPLEMENTATION-2026-10-27.md), som ersätter motsvarande äldre numeriska regler. Den oförändrade motorn i `spec/src/decision_engine.ts` används som historisk jämförelsebas. Övriga avvikelser och tolkningar: [docs/AVVIKELSER_OCH_BESLUT.md](docs/AVVIKELSER_OCH_BESLUT.md).
+Användarspärrar och säkerhetsgränser har högsta prioritet. För adaptiv progression, erfarenhetsoberoende kalibrering, kapacitetsprofil och strategisk variation gäller [rapporten 2.4.0](docs/ADAPTIVE-CAPACITY-REVIEW-2026-12-23.md), som bygger vidare på [modellen 2.1](docs/ADAPTATION-IMPLEMENTATION-2026-10-27.md). Den oförändrade motorn i `spec/src/decision_engine.ts` används som historisk jämförelsebas. Övriga avvikelser och tolkningar: [docs/AVVIKELSER_OCH_BESLUT.md](docs/AVVIKELSER_OCH_BESLUT.md).
 
 ## Versioner
 
 | | |
 |---|---|
-| engineVersion | `2.1.0` (gemensam adaptiv motor; fryst jämförelsemotor 1.0.0 i `spec/`) |
-| plannerVersion | `STYRKA-PLANNER/2.1.0` |
-| ruleSetVersion | `STYRKA-RULES/2.1.0` ([adaptiv progression, dos och återhämtning](docs/ADAPTIVE-ENGINE-2026-10-23.md)) |
+| engineVersion | `2.4.0` (gemensam adaptiv motor med kapacitetsprofil `CAPACITY/1.0.0`; fryst jämförelsemotor 1.0.0 i `spec/`) |
+| plannerVersion | `STYRKA-PLANNER/2.4.0` |
+| ruleSetVersion | `STYRKA-RULES/2.4.0` ([kapacitetsprofil, erfarenhetsoberoende start och variation](docs/ADAPTIVE-CAPACITY-REVIEW-2026-12-23.md)) |
+| adaptivePolicy | `ADAPTIVE/2.4.0` (`CAPACITY/1.0.0`) |
 | catalogVersion | `2.0.1` (17 oförändrade + 31 erbjudna varianter enligt produktägarens kandidatmappning; `lunge` inaktiv) |
 | substitutionCatalogVersion | `SUBST/1.2.0` (`src/planner/replacement_seed.json`, enda källa; originalet oförändrat i `spec/cr-2026-10-10-01/`) |
-| evidensregister / metod | `EVIDENS/2.4.0` / `STYRKA-METOD/2.1.0` (historiskt källregister bevarat, adaptiva metodregler och forskningskomplettering i `src/science/evidence.json`) |
+| evidensregister / metod | `EVIDENS/2.6.0` / `STYRKA-METOD/2.4.0` (historiskt källregister bevarat, adaptiva metodregler och forskningskomplettering i `src/science/evidence.json`) |
 | templateVersion | `2.1.0` (`src/planner/planner_templates.json`) |
 | privacyNoticeVersion | `PN-2026-10-v1-UTKAST` (ej juridiskt granskad) |
 | balans | `balance-patterns/1.0.0`, `balance-decisions/1.0.0`; flaggor `VITE_FLAG_BALANCE` (på), `VITE_FLAG_BALANCE_ADJUSTMENTS` (av) |
@@ -70,6 +71,7 @@ Feature flags (byggtid): `VITE_FLAG_LOAD_RECOMMENDATIONS=false` stänger av vikt
 
 ## Dokument
 
+- [Gransknings- och implementeringsrapport 2.4.0](docs/ADAPTIVE-CAPACITY-REVIEW-2026-12-23.md) – progression utan repetitionsgräns, avvecklad erfarenhetsetikett, kapacitetsprofil och strategisk variation
 - [Implementeringsrapport 2.1](docs/ADAPTATION-IMPLEMENTATION-2026-10-27.md) – manuell dos, ansträngning, synbar återkoppling och kvalitetssäkring
 
 - [docs/ADAPTIVE-ENGINE-2026-10-23.md](docs/ADAPTIVE-ENGINE-2026-10-23.md) – beslutsmodell, forskning, simuleringar, verifiering och begränsningar för motor 2.0

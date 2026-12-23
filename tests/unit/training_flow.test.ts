@@ -186,7 +186,16 @@ describe('integrated training model and atomic storage', () => {
     for (const s of h.sets) await recordPerformance(h.ctx,s.id,'both',{ actualGrams:6000,actualReps:10,rir:3 });
     await finishSession(h.ctx,h.session.id);
     const hist = await buildHistory(h.db);
-    const next = configuredPrescription(h.se.snapshot,hist,c);
+    // Conservative experience-invariant confirmation requires 2 comparable exposures before stepping level.
+    const second = structuredClone(hist[0]);
+    second.sessionId = 'second-level-exposure';
+    second.whenUtc = new Date(Date.parse(hist[0].whenUtc) + 72 * 3_600_000).toISOString();
+    second.plan.targetLoadValue = 6;
+    second.sets.forEach((st) => {
+      if (st.detail?.prescriptionOrigin) st.detail.prescriptionOrigin.original.loadValue = 6;
+      if (st.detail) st.detail.targetLoadValue = 6;
+    });
+    const next = configuredPrescription(h.se.snapshot,[...hist, second],c);
     expect(next.kg).toBeNull(); expect(next.estimatedOneRM).toBeNull(); expect(next.targetLoadValue).toBe(7);
     const opts = await trainingSeriesOptions(h.ctx,h.se.exerciseId);
     const series = await strengthSeries(h.ctx,h.se.exerciseId,undefined,opts[0].value);

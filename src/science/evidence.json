@@ -1,16 +1,16 @@
 {
-  "registryVersion": "EVIDENS/2.5.0",
+  "registryVersion": "EVIDENS/2.6.0",
   "sourceRegister": {
     "file": "spec/cr-2026-10-10-01/STYRKA_evidence_register.json",
     "schema_version": "1.0.0",
     "reviewed_at": "2026-10-10",
     "warning_sv": "Evidensregistret är beskrivande: det validerar inte STYRKA:s rekommendationsmotor eller medicinsk säkerhet."
   },
-  "methodVersion": "STYRKA-METOD/2.3.0",
-  "ruleSetVersion": "STYRKA-RULES/2.3.0",
-  "engineVersion": "2.3.0",
+  "methodVersion": "STYRKA-METOD/2.4.0",
+  "ruleSetVersion": "STYRKA-RULES/2.4.0",
+  "engineVersion": "2.4.0",
   "substitutionCatalogVersion": "SUBST/1.2.0",
-  "lastSubstantiveUpdate": "2026-11-04",
+  "lastSubstantiveUpdate": "2026-12-23",
   "verificationNote": "Källor och påståenden kommer från produktägarens evidensregister (schema 1.0.0, granskat 2026-10-10). DOI och länkar kontrollerade mot Crossref, PMC och utgivarnas sidor 2026-10-11. Innehållet är en sammanfattning för allmänheten, inte en fullständig granskning av varje studie. Förnyad granskning 2026-10-22: tillgängliga abstracts och öppna förlagstexter. Numeriska ramper och överföringsandelar är dokumenterade produktheuristiker. Förstaförfattaren för DOI 10.1007/s42978-025-00361-9 är Neves enligt förlaget. Riktad granskning 2026-10-23 av progression, dos, RIR och kliniska begränsningar. Exakta försöks-, bekräftelse- och återhämtningsregler är produktantaganden, inte kliniskt validerade mått.",
   "sources": [
     {
@@ -317,14 +317,14 @@
     }
   ],
   "adaptiveResearch": {
-    "reviewedAt": "2026-10-26",
-    "report": "docs/ADAPTATION-REVIEW-2026-10-25.md",
+    "reviewedAt": "2026-12-23",
+    "report": "docs/ADAPTIVE-CAPACITY-REVIEW-2026-12-23.md",
     "sources": [
       {
         "doi": "10.7717/peerj.14142",
         "authors": "Plotkin m.fl.",
         "year": 2022,
-        "principle": "43 tränade personer under åtta veckor: både fler repetitioner och ökad vikt gav utveckling. Stöder flera progressionsvägar, inte exakta individuella steg."
+        "principle": "43 tränade personer under åtta veckor: både fler repetitioner och ökad vikt gav utveckling. Stöder flera progressionsvägar, inte ett krav på åtta reps före viktökning."
       },
       {
         "doi": "10.1007/s40279-024-02069-2",
@@ -342,7 +342,7 @@
         "doi": "10.1007/s40279-023-01937-7",
         "authors": "Nuzzo m.fl.",
         "year": 2024,
-        "principle": "Repetitionsförmåga varierar mellan personer och övningar; ingen exakt individuell kilogramkonvertering."
+        "principle": "Repetitionsförmåga varierar mellan personer och övningar; träningsstatus förklarade lite av sambandet. Stöder försiktig populationsprior och individuell uppdatering, inte exakt individuell kilogramkonvertering."
       },
       {
         "doi": "10.1007/s40279-025-02344-w",
@@ -367,9 +367,27 @@
         "authors": "Messier m.fl., START",
         "year": 2021,
         "principle": "Högre intensitet gav inte bättre primära symtomutfall i denna kliniska population. Ingen universell dosgräns följer av detta."
+      },
+      {
+        "doi": "10.1136/bjsports-2023-106807",
+        "authors": "Currier m.fl.",
+        "year": 2023,
+        "principle": "Nätverksmetaanalys av 178 studier (5 097 deltagare): högre belastningar och flera set gav goda styrkeresultat; måttlig till hög risk för bias och många likvärdiga program. Validerar inte en exakt progressionsregel."
+      },
+      {
+        "doi": "10.1007/s40279-021-01559-x",
+        "authors": "Halperin m.fl.",
+        "year": 2022,
+        "principle": "Scopingöversikt och explorativ metaanalys: deltagare underskattade i genomsnitt kvarvarande reps med ~0,95 med hög heterogenitet; träningsbakgrund tog inte bort mätfelet. Stöder osäkra ansträngningsintervall utan fast korrigeringsfaktor."
+      },
+      {
+        "doi": "10.1249/MSS.0000000000003897",
+        "authors": "Currier m.fl., ACSM Position Stand",
+        "year": 2026,
+        "principle": "Översikt av 137 systematiska översikter: tyngre belastningar (≥ 80 % 1RM) och 2–3 set per övning stödjer maximal styrka; komplex variation gav inte konsekvent överlägsenhet. Informationsstyrd variation i STYRKA har därför separat produktmotivering."
       }
     ],
-    "limitation": "De exakta bekräftelse-, försöks-, dos- och återhämtningsreglerna är produktantaganden. Kliniska studier används inte för diagnos eller bedömning av läkning."
+    "limitation": "De exakta bekräftelse-, försöks-, kapacitetsprofil-, variations- och återhämtningsreglerna är produktantaganden. Kliniska studier används inte för diagnos eller bedömning av läkning."
   },
   "claims": [
     {
@@ -625,16 +643,18 @@
     {
       "rule_id": "vald-arbetsdos",
       "group": "B",
-      "title_sv": "Din valda arbetsdos",
-      "method_sv": "En samstämmig genomförd ändring får vara ny preliminär arbetsdos utan att historisk kapacitet skrivs över. Lätt eller För lätt i minst två tredjedelar av vanliga arbetsset, minst två set, kan stödja ett litet försök direkt nästa gång. Ett enstaka set kräver tidigare jämförbar prestation. Lagom ger underlag för bekräftelse men ger inte ensamt ett omedelbart försök. Extra set och blandade belastningar omdefinierar inte hela övningen. Problemrelaterad dos omprövas först efter nya upprepade positiva prestationer; varningssignaler och hårda begränsningar går före.",
-      "value_sv": "Separata nivåer för bekräftad kapacitet, vald arbetsdos och försök",
-      "rationale_sv": "Autoreglering och upprepade prestationer motiverar principen. Exakta andelar, bekräftelser och försök är oprövade produktregler som följs upp i simuleringar och verklig användning.",
+      "title_sv": "Din valda arbetsdos och strategisk variation",
+      "method_sv": "En samstämmig genomförd ändring får vara ny preliminär arbetsdos utan att historisk kapacitet skrivs över. Lätt eller För lätt i minst två tredjedelar av vanliga arbetsset, minst två set, kan stödja ett litet försök direkt nästa gång. Ett enstaka set kräver tidigare jämförbar prestation. Planerat blandade arbetsset (t.ex. tyngre toppset och lättare arbetsset) räknas som giltigt arbete och ger information i flera belastningsintervall utan att automatiskt utlösa dosstopp. Strategisk variation föreslås bara inom hårda säkerhetsgränser när underlaget saknas i ett relevant repetitionsintervall. Kvalitativ ansträngning modelleras som överlappande ordinala intervall, aldrig som påhittade exakta RIR-värden. Problemrelaterad dos omprövas först efter nya upprepade positiva prestationer; varningssignaler och hårda begränsningar går före.",
+      "value_sv": "Separata nivåer för bekräftad kapacitet, vald arbetsdos, försök och strategisk variation",
+      "rationale_sv": "Autoreglering och upprepade prestationer motiverar principen. Informationsstyrd variation och exakta gränser är oprövade produktregler som följs upp i simuleringar och verklig användning.",
       "heuristic": true,
       "reason_codes": [
         "MANUAL_WORKING_DOSE",
         "EASY_SELECTED_DOSE_TRIAL",
         "USER_DOSE_REVIEW_TRIAL",
-        "MIXED_WORK_DOSE_HOLD"
+        "MIXED_WORK_DOSE_HOLD",
+        "STRATEGIC_VARIATION_PLANNED",
+        "CAPACITY_PROFILE_UNCERTAIN"
       ]
     },
     {
@@ -665,10 +685,10 @@
     {
       "rule_id": "startvikt",
       "group": "B",
-      "title_sv": "Första arbetsvikt",
-      "method_sv": "Första vikten är en andel av uppskattad maxstyrka, beroende på vana och belastningsnivå, avrundad nedåt till ditt minsta viktsteg. Den blir aldrig högre än ett maxtak du själv angett.",
-      "value_sv": "Nybörjare 65/60/50 %, van 77,5/70/60 %, mycket van 82,5/72,5/62,5 % (tung/medel/lätt)",
-      "rationale_sv": "Försiktig start som justeras efter din faktiska prestation.",
+      "title_sv": "Första arbetsvikt (oberoende av självskattad erfarenhet)",
+      "method_sv": "Första vikten är en försiktig andel av din uppskattade maxstyrka utifrån passets belastningsroll (tung, medel eller lätt), avrundad nedåt till ditt minsta viktsteg. Självskattad erfarenhet används inte längre i några beräkningar. Den föreslagna vikten blir aldrig högre än ett maxtak du själv angett.",
+      "value_sv": "Tung 77,5 %, medel 70 %, lätt 60 % (oberoende av erfarenhetsetikett)",
+      "rationale_sv": "Försiktig start som snabbt ersätts av din faktiska prestation. Självskattad erfarenhet saknar entydig skala och avvecklades som beslutsparameter i 2.4.0.",
       "heuristic": true,
       "reason_codes": [
         "INITIAL_HEURISTIC",
@@ -706,10 +726,10 @@
     {
       "rule_id": "set-och-repetitioner",
       "group": "B",
-      "title_sv": "Set, repetitioner och repetitionsintervall",
-      "method_sv": "Antal set kommer från programmallen (1–4). Nybörjare får högst två set per övning från början. Varje övning har ett repetitionsintervall som progressionen rör sig inom.",
-      "value_sv": "Nybörjare 8–10 / 10–12 reps; van 5–7 (tung), 6–10 (medel), 8–12 (lätt)",
-      "rationale_sv": "Försiktig startdos som kan byggas på.",
+      "title_sv": "Set, repetitioner och övningsspecifika intervall",
+      "method_sv": "Antal set kommer från programmallen (1–4) och prioriterar minst två arbetsset per ordinarie övning vid tidsbrist. Repetitionsintervall anpassas efter övningstyp och träningsroll, inte efter självskattad erfarenhet. Den äldre regeln NOVICE_MAX_SETS används inte längre men finns kvar för läsbarhet av historiska snapshots.",
+      "value_sv": "Tunga marklyft 3–5 reps; övriga tunga skivstångslyft 3–6; medel 5–10; isolering 8–15 (produktförslag, inte krav före viktökning)",
+      "rationale_sv": "Programmeringsintervall skiljs från villkor för viktökning. Siffrorna är produktförslag, inte vetenskapligt fastställda gränser.",
       "heuristic": true,
       "reason_codes": [
         "NOVICE_MAX_SETS"
@@ -718,14 +738,15 @@
     {
       "rule_id": "dubbel-progression",
       "group": "B",
-      "title_sv": "Dubbel progression",
-      "method_sv": "Genomförda jämförbara pass etablerar en nivå. Högre vikt eller fler repetitioner är ett försök tills nivån bekräftats. Nästa tillgängliga viktsteg bedöms mot utförda repetitioner och försiktigt använd RIR. Ett stort steg kan föregås av högst två extra repetitioner över målintervallet.",
-      "value_sv": "Bekräftelse normalt två exponeringar; högst två extra reps, aldrig över 15 i repetitionsbryggan.",
-      "rationale_sv": "Konservativ och spårbar produktpolicy. Forskningen stöder de generella principerna men validerar inte dessa trösklar.",
+      "title_sv": "Adaptiv progression utan obligatorisk repetitionsgräns",
+      "method_sv": "Genomförda jämförbara pass bygger en individuell kapacitetsprofil (S, k) med populationsprior och osäkerhetsspann (heuristiskt spann, inte nominellt konfidensintervall). När kapacitet, marginal, återhämtning och tillgängligt viktsteg stödjer en viktökning kan motorn välja nästa steg redan före intervallets övre repetitionsgräns. Om viktsteget är för stort eller osäkerheten är hög används fler repetitioner eller högst två extra bryggrepetitioner.",
+      "value_sv": "Bekräftelse utifrån observationskvalitet (normalt två pass, tre vid ett arbetsset); högst två extra reps i bryggan.",
+      "rationale_sv": "Konservativ och spårbar produktpolicy. Forskningen stöder att både vikt- och repsprogression fungerar men validerar inte dessa exakta trösklar.",
       "heuristic": true,
       "reason_codes": [
         "DOUBLE_PROGRESS_REPS",
         "DOUBLE_PROGRESS_WEIGHT",
+        "CAPACITY_SUPPORTED_WEIGHT_STEP",
         "STEP_EXCEEDS_PROGRESS_CAP",
         "NO_EXPOSURE_YET",
         "EQUIPMENT_BRIDGE_REPS",

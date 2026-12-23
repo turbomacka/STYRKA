@@ -1,0 +1,10 @@
+{
+  "ruleSetVersion": "STYRKA-RULES/2.4.0",
+  "plans": 2100,
+  "exercises": 6831,
+  "sha256": "7532fa19f147d10d6199185a9b2295e3d1b28b4a488bce2905bfa6c4bbccf100",
+  "originalBaseline": "plans_pre_cr_3ec01ef.json",
+  "previousPolicy": "plans_adaptive_v2_3.json",
+  "baselineCommit": "c4a4f20f06d9c17ba924b85477318e95f8ceb1bd",
+  "intentionalChange": "ENGINE/2.4.0: experience-invariant initial prescriptions and confirmation (removed NOVICE_MAX_SETS), exercise- and role-specific rep bands with progression before bandMax, unified CAPACITY/1.0.0 profile, mode-differentiated derivation, >=2 working sets floor in frequency distribution and time pruning."
+}

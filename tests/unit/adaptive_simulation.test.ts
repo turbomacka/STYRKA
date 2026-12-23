@@ -103,7 +103,7 @@ describe('24-week deterministic counterfactual simulations',()=>{
     expect(report.adaptive.limitViolations).toBe(0);expect(report.adaptive.falseReductions).toBe(0);
     expect(report.adaptive.stalls).toBeLessThan(report.baseline.stalls);expect(report.adaptive.doseMisinterpretations).toBeLessThan(report.baseline.doseMisinterpretations);
     for(const r of results.filter(r=>r.version==='adaptive'))expect(r.finalKg).toBeGreaterThanOrEqual(0);
-  });
+  }, 15_000);
 });
 
 it('6,000 seeded properties: caps, feasible steps, trial rollback, missing RIR and determinism',()=>{

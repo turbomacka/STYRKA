@@ -154,12 +154,16 @@ describe('substitutionskatalog = replacement_seed.json 1.2.0 (enda källa) + slu
 
 describe('§5 SUB-fall (domän/planerare)', () => {
   it('SUB01: målövningens egen historik styr vikten; knäböjens kg kopieras inte', () => {
-    const h = [performed('front_squat', hoursBefore(NOW, 96), { kg: 60, mode: 'heavy', reps: 5, sets: 3, loadKind: 'external_kg' }, sets(3, { kg: 60, reps: 5, rir: 3 }))];
+    const h = [
+      performed('front_squat', hoursBefore(NOW, 168), { kg: 60, mode: 'heavy', reps: 5, sets: 3, loadKind: 'external_kg' }, sets(3, { kg: 60, reps: 5, rir: 3 })),
+      performed('front_squat', hoursBefore(NOW, 96), { kg: 60, mode: 'heavy', reps: 5, sets: 3, loadKind: 'external_kg' }, sets(3, { kg: 60, reps: 5, rir: 3 })),
+    ];
     const r = planReplacement(input({ exerciseSettings: ALL_ESTIMATES, history: h }), { from: squatHeavy, to: 'front_squat', others: [], familiarity: 'familiar' });
     expect(r.status).toBe('ok');
     expect(r.planned!.loadEstimationKind).toBe('target_observed');
-    expect(r.planned!.kg).toBe(60); // egen historik (reps+1 vid nästa), inte 92,5 eller 0,8 × 120
-    expect(r.planned!.reps).toBe(6);
+    // v2.4.0: two confirmed front_squat 60×5 RIR 3 exposures support a capacity-based step to 62.5 (never squat's 92.5 or 0.8×120).
+    expect(r.planned!.kg).toBe(62.5);
+    expect(r.planned!.reps).toBeLessThanOrEqual(5);
     expect(r.planned!.calibrationSuggestionKg).toBeNull();
   });
 

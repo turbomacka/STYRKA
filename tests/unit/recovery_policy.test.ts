@@ -122,10 +122,11 @@ describe('machine progression respects the same hold', () => {
     expect(hold).toMatchObject({targetLoadValue:6,reps:10});
     expect(hold.reasons).toContain('RECOVERY_HOLD'); expect(hold.reasons).not.toContain('DOUBLE_PROGRESS_WEIGHT');
     if(kind==='independent') expect(hold.targetSecondLoadValue).toBe(7);
-    expect(configuredPrescription({...next,state:'normal'},[h],c).targetLoadValue).toBe(kind==='levels'?7:6); // 16.7% mass jump lacks support; ordinal labels have no percentage meaning
-    h.plan.bandMax=12; next.bandMax=12;
-    expect(configuredPrescription(next,[h],c).reps).toBe(10);
-    expect(configuredPrescription({...next,state:'normal'},[h],c).reps).toBe(11);
+    const h2 = { ...structuredClone(h), sessionId: 'confirm-session', whenUtc: new Date(Date.parse(h.whenUtc) + 72 * 3_600_000).toISOString() };
+    expect(configuredPrescription({...next,state:'normal'},[h,h2],c).targetLoadValue).toBe(kind==='levels'?7:6); // 16.7% mass jump lacks support; ordinal labels have no percentage meaning
+    h.plan.bandMax=12; h2.plan.bandMax=12; next.bandMax=12;
+    expect(configuredPrescription(next,[h,h2],c).reps).toBe(10);
+    expect(configuredPrescription({...next,state:'normal'},[h,h2],c).reps).toBe(11);
     h.sets.forEach((s)=>s.detail!.performances[0].repetitions=8);
     const reduced=configuredPrescription(next,[h,{...structuredClone(h),sessionId:'another'}],c);
     expect(reduced.targetLoadValue).toBe(5); expect(reduced.reasons).toContain('TWO_CONSECUTIVE_MISSES');

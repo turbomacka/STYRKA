@@ -33,16 +33,16 @@ describe('04 §2.1 acceptanstest – motor och planerare', () => {
     expect(() => estimatedOneRepMax({ kind: '1rm', kg: Number.NaN })).toThrow();
   });
 
-  it('02: nybörjare e1RM 100 bänk heavy, 2,5 kg steg → 65 kg, 2×8 (även via planeraren)', () => {
+  it('02: erfarenhetsetikett påverkar inte startvikt; bänk heavy e1RM 100 → 77,5 kg, 3×4 (även via planeraren)', () => {
     const r = initialPrescription({ exerciseId: 'bench_press', estimate: { kind: '1rm', kg: 100 }, experience: 'novice', mode: 'heavy', increment: 2.5 });
-    expect([r.kg, r.sets, r.reps]).toEqual([65, 2, 8]);
+    expect([r.kg, r.sets, r.reps]).toEqual([77.5, 3, 4]);
     const snap = planRegular(input({ rotationIndex: 1, profile: { experience: 'novice' }, exerciseSettings: [est('bench_press', 100), est('deadlift', 150), est('lat_pulldown', 80)] }));
     const bench = snap.exercises.find((e) => e.exerciseId === 'bench_press')!;
-    expect([bench.kg, bench.sets, bench.reps, bench.mode]).toEqual([65, 2, 8, 'heavy']);
+    expect([bench.kg, bench.sets, bench.reps, bench.mode]).toEqual([77.5, 3, 4, 'heavy']);
   });
 
-  it('03: medelvan e1RM 100 → 77,5 kg, 3×5; samma indata ⇒ byte-identiskt förslag', () => {
-    expect([bench100.kg, bench100.sets, bench100.reps]).toEqual([77.5, 3, 5]);
+  it('03: medelvan e1RM 100 → 77,5 kg, 3×4; samma indata ⇒ byte-identiskt förslag', () => {
+    expect([bench100.kg, bench100.sets, bench100.reps]).toEqual([77.5, 3, 4]);
     const a = planRegular(input({ rotationIndex: 1, exerciseSettings: ALL_ESTIMATES }));
     const b = planRegular(input({ rotationIndex: 1, exerciseSettings: ALL_ESTIMATES }));
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
@@ -117,17 +117,21 @@ describe('04 §2.1 acceptanstest – motor och planerare', () => {
     }
   });
 
-  it('10: alla mål uppnådda, RIR 3, normal tid ⇒ reps+1 inom band', () => {
-    const r = next([exp()]);
-    expect([r.kg, r.reps]).toEqual([77.5, 6]);
-    expect(r.reasons).toContain('DOUBLE_PROGRESS_REPS');
+  it('10: upprepade mål uppnådda, RIR 3, normal tid ⇒ kapacitetsstödd viktökning i tungt läge före övre repetitionsgräns', () => {
+    const r = next([exp(), exp({ whenUtc: '2026-10-04T12:00:00Z' })]);
+    expect(r.kg).toBe(80);
+    expect(r.reps).toBeLessThanOrEqual(5);
+    expect(r.reasons).toContain('CAPACITY_SUPPORTED_WEIGHT_STEP');
   });
 
-  it('11: alla set vid bandets topp, god RIR, steg inom tak ⇒ +1 steg och åter till min-reps', () => {
+  it('11: alla set vid bandets topp, god RIR, steg inom tak ⇒ +1 steg och åter till min-reps (3 i heavy 3–6)', () => {
     const prev = { ...bench100, reps: 7 };
-    const h = [exp({ plannedTargetReps: 7, sets: exp().sets.map((s) => ({ ...s, plannedReps: 7, actualReps: 7 })) })];
+    const h = [
+      exp({ plannedTargetReps: 7, sets: exp().sets.map((s) => ({ ...s, plannedReps: 7, actualReps: 7 })) }),
+      exp({ whenUtc: '2026-10-04T12:00:00Z', plannedTargetReps: 7, sets: exp().sets.map((s) => ({ ...s, plannedReps: 7, actualReps: 7 })) }),
+    ];
     const r = recommendNext({ previous: prev, history: h, experience: 'intermediate', increment: 2.5, hoursSinceRelevant: 72, relevantSymptoms: 'none', impactedRegion: false });
-    expect([r.kg, r.reps]).toEqual([80, 5]);
+    expect([r.kg, r.reps]).toEqual([80, 3]);
   });
 
   it('12: RIR 0 ⇒ inga automatiska extra kilon', () => {
@@ -139,7 +143,7 @@ describe('04 §2.1 acceptanstest – motor och planerare', () => {
 
   it('13: RIR saknas ⇒ kräver två kompletta, kontrollerade tillfällen på samma målnivå', () => {
     expect(next([exp({}, null)]).reasons).toContain('WAIT_FOR_SECOND_CONFIRMED_PASS');
-    expect(next([exp({}, null), exp({}, null)]).reps).toBe(6);
+    expect(next([exp({}, null), exp({ whenUtc: '2026-10-04T12:00:00Z' }, null)]).reps).toBe(6);
   });
 
   it('14: ett missat set ⇒ håll; två misslyckade fullständiga pass ⇒ minska enligt H', () => {
@@ -161,7 +165,7 @@ describe('04 §2.1 acceptanstest – motor och planerare', () => {
   it('16: dålig teknik ⇒ ingen automatisk ökning', () => {
     const poor = exp({ sets: exp().sets.map((s) => ({ ...s, technique: 'poor' as const })) });
     const r = next([poor, poor]);
-    expect([r.kg, r.reps]).toEqual([77.5, 5]);
+    expect([r.kg, r.reps]).toEqual([77.5, 4]);
     expect(r.reasons[0]).toBe('TECHNIQUE_NOT_CONTROLLED');
   });
 
@@ -236,7 +240,8 @@ describe('04 §2.1 acceptanstest – motor och planerare', () => {
   it('23: för högt minsta viktsteg ⇒ håll vikt och dokumentera stegproblem', () => {
     const prev = initialPrescription({ exerciseId: 'cable_lateral_raise', estimate: { kind: '1rm', kg: 20 }, experience: 'intermediate', mode: 'heavy', increment: 2.5 });
     const top = { ...prev, kg: 15, reps: prev.bandMax };
-    const h: Exposure[] = [{ ...exp(), exerciseId: 'cable_lateral_raise', plannedTargetReps: top.reps, sets: exp().sets.map((s) => ({ ...s, plannedKg: 15, actualKg: 15, plannedReps: top.reps, actualReps: top.reps })) }];
+    const one: Exposure = { ...exp(), exerciseId: 'cable_lateral_raise', plannedTargetReps: top.reps, sets: exp().sets.map((s) => ({ ...s, plannedKg: 15, actualKg: 15, plannedReps: top.reps, actualReps: top.reps })) };
+    const h: Exposure[] = [one, { ...one, whenUtc: '2026-10-04T12:00:00Z' }];
     const r = recommendNext({ previous: top, history: h, experience: 'intermediate', increment: 2.5, hoursSinceRelevant: 72, relevantSymptoms: 'none', impactedRegion: false });
     expect(r.kg).toBe(15);
     expect(r.reasons[0]).toBe('EQUIPMENT_BRIDGE_REPS');
