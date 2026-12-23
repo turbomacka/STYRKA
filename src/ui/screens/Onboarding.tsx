@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Experience } from '../../domain/decision_engine';
 import { ALL_EQUIPMENT, EQUIPMENT_LABEL_SV, exercise } from '../../domain/catalog';
 import { completeOnboarding, GYM_STANDARD } from '../../application/profile';
 import { INTRO_LIFTS, loadOnboardingDraft, saveOnboardingDraft, validIntroPage, type IntroPage, type IntroStrengthDraft, type OnboardingDraft } from '../../application/onboardingDraft';
@@ -10,7 +9,6 @@ import { LoadSourceChoice } from '../components/LoadSourceChoice';
 import { Banner, Segmented, Stepper } from '../components/common';
 import { ConsentPanel, RestrictionPicker } from '../components/widgets';
 import { useServices } from '../services';
-import { EXPERIENCE_SV } from '../strings';
 import '../onboarding.css';
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
@@ -142,7 +140,6 @@ function IntroWizard({ initial, onDone }: { initial: OnboardingDraft; onDone: ()
           <div className="card stack">
             <Stepper label="Pass per vecka" value={draft.frequency} min={1} max={7} onChange={(frequency) => change({ frequency })} />
             <Stepper label="Minuter per pass" value={draft.minutes} min={15} max={120} step={5} onChange={(minutes) => change({ minutes })} format={(v) => `${v} min`} />
-            <Segmented label="Erfarenhet av styrketräning" value={draft.experience} onChange={(experience: Experience) => change({ experience })} options={(Object.keys(EXPERIENCE_SV) as Experience[]).map((v) => ({ value: v, label: EXPERIENCE_SV[v] }))} />
           </div>
           <label className="check"><input type="checkbox" checked={draft.adult} onChange={(e) => change({ adult: e.target.checked })} /><span>Jag bekräftar att jag är vuxen (18 år eller äldre).</span></label>
         </>}

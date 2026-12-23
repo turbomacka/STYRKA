@@ -90,10 +90,22 @@ export function plannedSetsFor(ctx: AppContext, sessionId: string, se: LocalSess
   const p = se.snapshot;
   const startKg = p.kg ?? p.calibrationSuggestionKg ?? null;
   const target = opts.targetGrams !== undefined ? opts.targetGrams : startKg === null ? null : kgToGrams(startKg);
-  return Array.from({ length: p.sets }, (_, i) => ({
-    ...(se.configuration && (p.sideTargets || se.configuration.equipment.unit === 'level' || se.configuration.equipment.basis === 'independent') ? { detail: {
-      version: 1 as const, configuration: structuredClone(se.configuration), performances: [], rests: [], aborted: false,
-      targetLoadValue: p.targetLoadValue ?? p.kg, targetSecondLoadValue: p.targetSecondLoadValue ?? null,
+  return Array.from({ length: p.sets }, (_, i) => {
+    const setTarget = p.setTargets?.[i];
+    const rowKg = setTarget ? setTarget.kg : startKg;
+    const rowReps = p.loadKind === 'duration_sec' ? null : (setTarget ? setTarget.reps : p.reps);
+    const rowTarget = setTarget ? (rowKg === null ? null : kgToGrams(rowKg)) : target;
+    const needsDetail = !!(se.configuration && (p.setTargets || p.sideTargets || se.configuration.equipment.unit === 'level' || se.configuration.equipment.basis === 'independent'));
+    return {
+    ...(needsDetail ? { detail: {
+      version: 1 as const, configuration: structuredClone(se.configuration!), performances: [], rests: [], aborted: false,
+      targetLoadValue: setTarget?.targetLoadValue ?? setTarget?.kg ?? p.targetLoadValue ?? p.kg,
+      targetSecondLoadValue: setTarget?.targetSecondLoadValue ?? p.targetSecondLoadValue ?? null,
+      ...(p.setTargets ? { prescriptionOrigin: {
+        version: 1 as const, source: p.engineVersion === ENGINE_VERSION ? 'engine' as const : 'unknown' as const, role: 'ordinary' as const,
+        original: { loadValue: setTarget?.targetLoadValue ?? setTarget?.kg ?? p.targetLoadValue ?? p.kg, secondLoadValue: setTarget?.targetSecondLoadValue ?? p.targetSecondLoadValue ?? null, reps: rowReps, seconds: p.targetSeconds },
+        userEditedSides: [],
+      } } : {}),
       ...(p.sideTargets ? { plannedSides: Object.fromEntries(Object.entries(p.sideTargets).map(([side, sideTarget]) => [side, {
         grams: sideTarget.kg === null ? null : kgToGrams(sideTarget.kg), reps: sideTarget.reps, seconds: null, secondLoad: null,
       }])) } : {}),
@@ -105,8 +117,8 @@ export function plannedSetsFor(ctx: AppContext, sessionId: string, se: LocalSess
     ordinal: i + 1,
     kind: 'work' as const,
     status: 'planned' as const,
-    targetGrams: se.configuration?.equipment.unit === 'level' || se.configuration?.equipment.basis === 'independent' ? null : target,
-    targetReps: p.loadKind === 'duration_sec' ? null : p.reps,
+    targetGrams: se.configuration?.equipment.unit === 'level' || se.configuration?.equipment.basis === 'independent' ? null : (opts.targetGrams !== undefined ? opts.targetGrams : rowTarget),
+    targetReps: rowReps,
     targetSeconds: p.loadKind === 'duration_sec' ? p.targetSeconds : null,
     actualGrams: null,
     actualReps: null,
@@ -120,7 +132,7 @@ export function plannedSetsFor(ctx: AppContext, sessionId: string, se: LocalSess
     manualOverride: false,
     syncState: 'local' as const,
     updatedAt: now,
-  }));
+  }; });
 }
 
 /** Startar pass från ett immutabelt snapshot. Snapshot + audit skrivs i samma transaktion. */
@@ -930,11 +942,12 @@ export function detailFor(s: LocalSet, se: LocalSessionExercise): SetDetail {
   const d: SetDetail = structuredClone(s.detail ?? { version: 1 as const, configuration: se.configuration ?? defaultConfiguration(se.exerciseId), performances: [], rests: [], aborted: false });
   if (s.kind === 'work' && !d.prescriptionOrigin) {
     const p = se.snapshot;
+    const setTarget = s.ordinal >= 1 ? p.setTargets?.[s.ordinal - 1] : undefined;
     d.prescriptionOrigin = {
       version: 1,
       source: p.engineVersion === ENGINE_VERSION ? 'engine' : 'unknown',
       role: s.ordinal > p.sets ? 'extra' : 'ordinary',
-      original: { loadValue: p.targetLoadValue ?? p.kg ?? p.calibrationSuggestionKg ?? null, secondLoadValue: p.targetSecondLoadValue ?? null, reps: p.loadKind === 'duration_sec' ? null : p.reps, seconds: p.targetSeconds },
+      original: { loadValue: setTarget?.targetLoadValue ?? setTarget?.kg ?? p.targetLoadValue ?? p.kg ?? p.calibrationSuggestionKg ?? null, secondLoadValue: setTarget?.targetSecondLoadValue ?? p.targetSecondLoadValue ?? null, reps: p.loadKind === 'duration_sec' ? null : (setTarget?.reps ?? p.reps), seconds: p.targetSeconds },
       ...(p.sideTargets ? { originalSides: Object.fromEntries(Object.entries(p.sideTargets).map(([side, t]) => [side, { loadValue: t.kg, secondLoadValue: null, reps: t.reps, seconds: null }])) } : {}),
       userEditedSides: [],
     };

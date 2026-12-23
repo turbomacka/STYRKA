@@ -8,7 +8,7 @@ export type DisplayPrescription = Pick<PlannedExercise, 'exerciseId'|'sets'|'rep
 export function prescriptionSignature(p: DisplayPrescription): string {
   return canonicalJson({exerciseId:p.exerciseId,variant:p.variantKey??'default',kg:p.kg??null,reps:p.reps,sets:p.sets,
     seconds:p.targetSeconds??null,load:p.targetLoadValue??null,second:p.targetSecondLoadValue??null,
-    sides:p.sideTargets??null,configuration:p.configuration??null,kind:p.loadKind,basis:p.loadBasis??null});
+    sides:p.sideTargets??null,setTargets:p.setTargets??null,configuration:p.configuration??null,kind:p.loadKind,basis:p.loadBasis??null});
 }
 export function prescriptionText(p: DisplayPrescription): string {
   const c=p.configuration, equipment=c?.equipment;
@@ -31,6 +31,18 @@ export function prescriptionText(p: DisplayPrescription): string {
   if(perSide&&left&&right&&(left.kg!==right.kg||left.reps!==right.reps)) {
     const side=(v:typeof left)=>`${p.sets} × ${v.reps} reps${load(v.kg,v.kg)?` · ${load(v.kg,v.kg)}`:''}`;
     return `Vänster ${side(left)} · Höger ${side(right)}`;
+  }
+  if(p.setTargets && p.setTargets.length>1 && p.setTargets.some(t=>t.kg!==p.setTargets![0].kg||t.reps!==p.setTargets![0].reps)) {
+    const groups:Array<{count:number;kg:number|null;reps:number;loadVal:number|null|undefined}>=[];
+    for(const t of p.setTargets) {
+      const last=groups.at(-1);
+      if(last&&last.kg===t.kg&&last.reps===t.reps&&(last.loadVal??null)===(t.targetLoadValue??null)) last.count++;
+      else groups.push({count:1,kg:t.kg,reps:t.reps,loadVal:t.targetLoadValue});
+    }
+    return groups.map(g=>{
+      const w=load(g.kg,g.loadVal??g.kg);
+      return `${g.count} × ${g.reps} reps${perSide?' per sida':''}${single}${w?` · ${w}`:''}`;
+    }).join(' + ');
   }
   const selected=c?.executionMode==='single_side'?p.sideTargets?.[c.startingSide]:left&&right?left:undefined;
   const reps=p.loadKind==='duration_sec'?`${p.targetSeconds??'?'} s`:`${selected?.reps??p.reps} reps${perSide?' per sida':''}${single}`;

@@ -5,7 +5,7 @@ import type { PerformedExercise, PlannedExercise } from '../domain/model';
 import { prescriptionSignature, prescriptionText } from '../domain/prescriptionDisplay';
 import { futurePlanningHorizon, planInputs, type FuturePlanningResult } from './trainingPlan';
 
-export const REPLANNING_FEEDBACK_VERSION='REPLAN-FEEDBACK/3.0.0';
+export const REPLANNING_FEEDBACK_VERSION='REPLAN-FEEDBACK/3.1.0';
 export type AdaptationDecision={
   exerciseId:PlannedExercise['exerciseId'];variantKey:string;kind:'constraint'|'selected'|'trial_return'|'trial'|'restored'|'recovery'|'changed'|'hold'|'unavailable';
   before:PlannedExercise|null;after:PlannedExercise|null;reasons:string[];assumedAtUtc:string;rotationIndex:number;
@@ -44,7 +44,7 @@ function decision(previous:PlannedExercise|null,next:PlannedExercise,observation
   const observed=observation?observedDose(observation):null;
   const name=exercise(next.exerciseId).nameSv;
   const target=`Nästa förslag för ${name.toLocaleLowerCase('sv-SE')}: ${prescriptionText(next)}.`;
-  const reason=kind==='constraint'?'Din aktuella begränsning gäller även för nästa förslag.':kind==='selected'?'Förslaget utgår från den dos du genomfört.':kind==='trial_return'?"Vi utgår från den tidigare genomförda nivån innan ett nytt högre försök.":kind==='restored'?'Den tillfälliga begränsningen har upphört och ett ordinarie set ryms igen.':kind==='trial'?'Dina genomförda pass ger stöd för att prova ett litet steg.':kind==='recovery'?'De senaste passens dos och ansträngning vägs in.':has('WAIT_FOR_SECOND_CONFIRMED_PASS')?'Vi behåller nivån för ett till jämförbart pass.':!changed?'Samma nivå behålls med det underlag som finns.':'';
+  const reason=kind==='constraint'?'Din aktuella begränsning gäller även för nästa förslag.':has('CAPACITY_SUPPORTED_WEIGHT_STEP')?'Du klarade seten kontrollerat med god marginal. Nästa pass provar vi ett något tyngre steg.':has('STRATEGIC_VARIATION_PLANNED')?'Nästa pass varierar tyngre och lättare arbetsset för att både utveckla styrka och ge ett bättre underlag för kommande vikter.':next.adaptive?.capacityProfile?.profileStatus==='conflicting'?'Dina prestationer vid tyngre och lättare belastning ger lite olika bild av kapaciteten. Kommande pass hjälper oss att få en bättre skattning.':kind==='selected'?'Förslaget utgår från den dos du genomfört.':kind==='trial_return'?"Vi utgår från den tidigare genomförda nivån innan ett nytt högre försök.":kind==='restored'?'Den tillfälliga begränsningen har upphört och ett ordinarie set ryms igen.':kind==='trial'?'Dina genomförda pass ger stöd för att prova ett litet steg.':kind==='recovery'?'De senaste passens dos och ansträngning vägs in.':has('WAIT_FOR_SECOND_CONFIRMED_PASS')?'Vi behåller nivån för ett till jämförbart pass.':!changed?'Samma nivå behålls med det underlag som finns.':'';
   return {exerciseId:next.exerciseId,variantKey:next.variantKey??'default',kind,before:previous,after:next,reasons,assumedAtUtc:at,rotationIndex:rotation,observed,recommendation:[`Nästa förslag: ${prescriptionText(next)}.`,reason].filter(Boolean).join(' '),message:[observed,target,reason].filter(Boolean).join(' '),changed};
 }
 /** Compare the same future occurrence with/without this session. Never simulate successful future performances. */

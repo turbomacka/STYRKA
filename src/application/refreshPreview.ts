@@ -26,11 +26,14 @@ export function refreshPreparedSession(ctx: AppContext, id: string): Promise<boo
 function edited(s: LocalSet, e: LocalSessionExercise): boolean {
   if (s.detail?.prescriptionOrigin?.userEditedSides.length) return true;
   if (s.detail?.plannedSides && !e.snapshot.sideTargets) return true;
-  return s.targetGrams !== (e.snapshot.kg === null ? null : Math.round(e.snapshot.kg * 1000)) ||
-    s.targetReps !== (e.snapshot.loadKind === 'duration_sec' ? null : e.snapshot.reps) || s.targetSeconds !== e.snapshot.targetSeconds;
+  const setTarget = s.ordinal >= 1 ? e.snapshot.setTargets?.[s.ordinal - 1] : undefined;
+  const expectedKg = setTarget ? setTarget.kg : e.snapshot.kg;
+  const expectedReps = setTarget ? setTarget.reps : e.snapshot.reps;
+  return s.targetGrams !== (expectedKg === null ? null : Math.round(expectedKg * 1000)) ||
+    s.targetReps !== (e.snapshot.loadKind === 'duration_sec' ? null : expectedReps) || s.targetSeconds !== e.snapshot.targetSeconds;
 }
 
-const signature = (p: PlannedExercise) => JSON.stringify([p.kg,p.reps,p.sets,p.mode,p.bandMin,p.bandMax,p.engineVersion,p.reasons,p.sideTargets,p.doseContext,p.targetSeconds,p.calibration]);
+const signature = (p: PlannedExercise) => JSON.stringify([p.kg,p.reps,p.sets,p.mode,p.bandMin,p.bandMax,p.engineVersion,p.reasons,p.sideTargets,p.setTargets,p.doseContext,p.targetSeconds,p.calibration]);
 
 async function refresh(ctx: AppContext, id: string): Promise<boolean> {
   const session = await ctx.db.sessions.get(id);

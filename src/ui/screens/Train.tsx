@@ -127,7 +127,7 @@ export function Train() {
   const allWork = sets.filter((s) => !s.deleted && s.kind === 'work');
   const doneCount = allWork.filter((s) => s.status === 'done').length;
   const stepGrams = Math.round(((settings?.find((s) => s.exerciseId === current.exerciseId)?.incrementGrams ?? null) ?? exercise(current.exerciseId).defaultIncrementKg * 1000));
-  const showRir = profile?.experience !== 'novice';
+  const showRir = true;
   const paused = session.status === 'paused';
   const v2 = FLAGS.substitutionV2;
   const remainingMin = estimatedMinutesFor(exs.map((e) => ({ ...e.snapshot, sets: sets.filter((s) => s.sessionExerciseId === e.id && s.kind === 'work' && s.status === 'planned' && !s.deleted).length })));

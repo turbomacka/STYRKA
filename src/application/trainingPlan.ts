@@ -38,6 +38,7 @@ export type PlanSlotExercise = {
   targetLoadValue?: number | null;
   targetSecondLoadValue?: number | null;
   sideTargets?: PlannedExercise['sideTargets'];
+  setTargets?: PlannedExercise['setTargets'];
   configuration?: PlannedExercise['configuration'];
   kg?: number | null;
   targetSeconds?: number | null;
@@ -132,7 +133,8 @@ export async function planInputs(ctx: AppContext): Promise<PlanInputs> {
   const seq = await ordinarySequence(ctx);
   const sessions = await db.sessions.toArray();
   const extras = sessions.filter((s) => s.kind === 'extra' && FINISHED.has(s.status)).map((s) => `${s.id}|${s.countsAsPlannedAt ?? ''}`).sort();
-  const { substitutions, equipmentProfiles, ...profileRest } = input.profile;
+  const { substitutions, equipmentProfiles, experience: _inertExp, ...profileRest } = input.profile; void _inertExp;
+  const inertSettings = input.exerciseSettings.map(({ experience: _inertSe, ...rest }) => { void _inertSe; return rest; });
   const parts: Record<string, string> = {
     ...(input.catchUp ? { catchUp: hashOf(input.catchUp) } : {}),
     ordinary: hashOf([...seq.keys()].sort()),
@@ -142,7 +144,7 @@ export async function planInputs(ctx: AppContext): Promise<PlanInputs> {
     substitutions: hashOf({ substitutions, equipmentProfiles: equipmentProfiles ?? {} }),
     restrictions: hashOf(input.restrictions),
     symptoms: hashOf(input.symptoms),
-    settings: hashOf(input.exerciseSettings),
+    settings: hashOf(inertSettings),
     history: hashOf(history),
     versions: hashOf([ENGINE_VERSION, PLANNER_VERSION, RULESET_VERSION, CATALOG_VERSION, SUBSTITUTION_CATALOG_VERSION, TEMPLATE_VERSION, STARTING_LOAD_VERSION, FUTURE_HORIZON_VERSION]),
   };

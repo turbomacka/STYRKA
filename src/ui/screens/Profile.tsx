@@ -2,14 +2,12 @@ import { TrainingPreferencesControl } from '../components/TrainingFlow';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { Experience } from '../../domain/decision_engine';
 import type { ExerciseId } from '../../domain/catalog';
 import { ALL_EQUIPMENT, EQUIPMENT_LABEL_SV, OFFERED_CATALOG, exercise, type EquipmentSlug } from '../../domain/catalog';
 import { formatKg, parseKg } from '../../domain/units';
 import { patchProfile, removePermanentSubstitution, setStrengthInputs, strengthInputsFromSettings, updateExerciseSettings } from '../../application/profile';
 import { Banner, PageHeader, Segmented, Stepper } from '../components/common';
 import { FLAGS, useServices } from '../services';
-import { EXPERIENCE_SV } from '../strings';
 import type { LocalExerciseSettings } from '../../storage/db';
 import { StrengthInputs, readStrengthDrafts, strengthDraft } from '../components/StrengthInputs';
 import { Appearance } from '../components/Appearance';
@@ -51,7 +49,6 @@ export function Profile() {
         <Stepper label="Pass per vecka" value={p.plannedSessionsPerWeek} min={1} max={7} onChange={(v) => save({ plannedSessionsPerWeek: v })} />
         <p className="small muted">Ändrat antal pass gäller från i dag. Tidigare pass påverkas inte.</p>
         <Stepper label="Minuter per pass" value={p.minutesPerSession} min={15} max={120} step={5} onChange={(v) => save({ minutesPerSession: v })} format={(v) => `${v} min`} />
-        <Segmented label="Erfarenhet" value={p.experience} onChange={(v: Experience) => save({ experience: v })} options={(Object.keys(EXPERIENCE_SV) as Experience[]).map((v) => ({ value: v, label: EXPERIENCE_SV[v] }))} />
         <Segmented label="Vertikalt drag" value={pull} onChange={(v) => save({ substitutions: { ...p.substitutions, lat_pulldown: v === 'lat_pulldown' ? undefined : v } })} options={[{ value: 'lat_pulldown', label: 'Latsdrag' }, { value: 'assisted_pullup', label: 'Assisterade chins' }, { value: 'pullup', label: 'Chins' }]} />
       </div>
       {FLAGS.substitutionV2 && (permanent.length > 0) && (
@@ -88,7 +85,7 @@ export function Profile() {
       </fieldset>
       <nav className="card" aria-label="Fler inställningar">
         <ul className="list">
-          <li><Link to="/profil/ovningar">Övningar: nivå, viktsteg och maxvärden</Link></li>
+          <li><Link to="/profil/ovningar">Övningar: viktsteg, maxvärden och styrkeuppgifter</Link></li>
           <li><Link to="/profil/begransningar">Begränsningar och hälsouppgifter</Link></li>
           <li><Link to="/synk">Synkstatus</Link></li>
           <li><Link to="/profil/data">Data och konto</Link></li>
@@ -135,7 +132,6 @@ export function ExerciseSettingsScreen() {
       </div>
       <div aria-live="polite">{msg && <Banner kind="info">{msg}</Banner>}</div>
       <div className="card stack">
-        <Segmented label="Nivå för övningen" value={s?.experience ?? 'default'} onChange={async (v) => { await updateExerciseSettings(ctx, ex, { experience: v === 'default' ? null : (v as Experience) }); setMsg('Sparat.'); }} options={[{ value: 'default', label: 'Som profil' }, ...(Object.keys(EXPERIENCE_SV) as Experience[]).map((v) => ({ value: v, label: EXPERIENCE_SV[v] }))]} />
         {lk !== 'duration_sec' && (
           <form className="stack" onSubmit={async (e) => {
             e.preventDefault();

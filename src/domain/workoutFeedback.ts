@@ -1,5 +1,5 @@
 /** Editorial product policy. Facts and applied recommendations are supplied by the application. */
-export const WORKOUT_FEEDBACK_VERSION='WORKOUT-FEEDBACK/4.0.0';
+export const WORKOUT_FEEDBACK_VERSION='WORKOUT-FEEDBACK/4.1.0';
 export const WORKOUT_FEEDBACK={
   "progress": [
     "Bra arbete i dag. Nästa förslag innehåller ett litet steg att prova.",

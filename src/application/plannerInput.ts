@@ -40,13 +40,15 @@ export async function buildHistory(db: StyrkaDB): Promise<PerformedExercise[]> {
   for (const e of exercises) {
     const sess = bySession.get(e.sessionId)!;
     const own = (setsByEx.get(e.id) ?? []).sort((a, b) => a.ordinal - b.ordinal);
-    const hs: HistorySet[] = own.map((s) => ({
+    const hs: HistorySet[] = own.map((s) => {
+      const setTarget = s.ordinal >= 1 ? e.snapshot.setTargets?.[s.ordinal - 1] : undefined;
+      return {
       ...(s.detail ? { detail: s.detail } : {}),
       provenance: {
         original: s.detail?.prescriptionOrigin?.original ?? {
-          loadValue: e.snapshot.targetLoadValue ?? e.snapshot.kg,
-          secondLoadValue: e.snapshot.targetSecondLoadValue ?? null,
-          reps: e.snapshot.loadKind === 'duration_sec' ? null : e.snapshot.reps,
+          loadValue: setTarget?.targetLoadValue ?? setTarget?.kg ?? e.snapshot.targetLoadValue ?? e.snapshot.kg,
+          secondLoadValue: setTarget?.targetSecondLoadValue ?? e.snapshot.targetSecondLoadValue ?? null,
+          reps: e.snapshot.loadKind === 'duration_sec' ? null : (setTarget?.reps ?? e.snapshot.reps),
           seconds: e.snapshot.targetSeconds,
         },
         source: s.detail?.prescriptionOrigin?.userEditedSides.length ? 'user' : s.detail?.prescriptionOrigin?.source ?? 'unknown',
@@ -65,7 +67,7 @@ export async function buildHistory(db: StyrkaDB): Promise<PerformedExercise[]> {
       occurredAt: s.occurredAt ? new Date(s.occurredAt).toISOString() : null,
       // Endast när svar finns, så att indata (och inputsHash) är oförändrade för befintlig historik.
       ...(s.perceivedEffort ? { perceivedEffort: s.perceivedEffort } : {}),
-    }));
+    }; });
     const doneTimes = own.filter((s) => s.kind === 'work' && ['done','partial'].includes(s.status) && s.occurredAt).map((s) => new Date(s.occurredAt!).toISOString());
     if (!doneTimes.length) continue;
     const whenUtc = doneTimes.sort().at(-1)!;
