@@ -33,7 +33,7 @@
     "react": "19.3.0",
     "react-aria-components": "1.22.1",
     "react-dom": "19.3.0",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.8",
     "supabase": "2.120.0"
   },
   "devDependencies": {
@@ -56,9 +56,9 @@
     "pg": "8.23.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.71.1",
-    "vite": "8.3.4",
+    "vite": "8.4.5",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.0.3",
-    "wrangler": "4.153.0"
+    "wrangler": "4.177.0"
   }
 }
