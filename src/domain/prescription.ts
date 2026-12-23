@@ -3,10 +3,11 @@
  * All numerical policy thresholds are product heuristics, not clinical thresholds.
  */
 import { adaptiveNext } from './adaptiveProgression';
+import { fitCapacityProfile, predictFeasibility } from './capacityProfile';
 import { effectiveRir } from './effort';
 import type { MaxEvidence } from './maxEvidence';
 import { hasShortObservedRest } from './restPolicy';
-import { ENGINE_VERSION, estimatedOneRepMax, initialPrescription, recommendNext, prescriptionGate, roundDownKg, type Experience, type Exposure, type LiftEstimate, type Mode, type Recommendation, type SetResult, type SymptomState } from './decision_engine';
+import { ENGINE_VERSION, START_BY_MODE, estimatedOneRepMax, initialPrescription, recommendNext, prescriptionGate, repBandFor, roundDownKg, type Experience, type Exposure, type LiftEstimate, type Mode, type Recommendation, type SetResult, type SymptomState } from './decision_engine';
 import type { ExerciseId, RefExerciseId } from './catalog';
 import { exercise } from './catalog';
 import type { Confidence, HistorySet, LiftEstimateInput, PerformedExercise, PlannedExercise, Role, UserExerciseSettings } from './model';
@@ -15,12 +16,8 @@ import type { RecoveryAssessment } from './recoveryPolicy';
 
 /** H: tidsövningar (plankan). */
 export const DURATION_H = { startSeconds: null as number | null, stepSeconds: 5, minSeconds: 10, maxSeconds: 90 };
-/** H: startprocent (02 §4), dupliceras för härledning mellan mode. Testas mot referensen. */
-export const START_PCT: Record<Experience, Record<Mode, number>> = {
-  novice: { heavy: 0.65, moderate: 0.6, light: 0.5 },
-  intermediate: { heavy: 0.775, moderate: 0.7, light: 0.6 },
-  experienced: { heavy: 0.825, moderate: 0.725, light: 0.625 },
-};
+/** H: experience-invariant startprocent per mode (02 §4 / ENGINE 2.4). */
+export const START_PCT_BY_MODE: Record<Mode, number> = START_BY_MODE;
 
 export type GateInput = {
   /** Verkliga timmar för en aktiv korttidsbegränsning eller för omstart; null = ingen tidsbegränsning. */
@@ -40,12 +37,14 @@ export type PrescribeArgs = {
   mode: Mode;
   sets: number;
   role: Role;
-  experience: Experience;
+  experience?: Experience;
   settings: UserExerciseSettings | null;
   /** Historik för samma övning (alla mode), stigande tid. */
   history: PerformedExercise[];
   gate: GateInput;
   bodyweightKg: number | null;
+  allowStrategicVariation?: boolean;
+  nowUtc?: string;
 };
 
 const r3 = (x: number) => +x.toFixed(3);
@@ -153,6 +152,7 @@ function base(args: PrescribeArgs, rec: Recommendation, extra: Partial<PlannedEx
   return {
     doseContext:{version:'DOSE/2.1.0',ordinarySets:args.ordinarySets??args.sets,temporaryReasons:args.temporaryReasons??[]},
     ...(rec.adaptive ? { adaptive: rec.adaptive } : {}),
+    ...(rec.setTargets ? { setTargets: rec.setTargets } : {}),
     exerciseId: args.exerciseId,
     loadKind: ex.loadKind,
     role: args.role,
@@ -217,27 +217,91 @@ export function prescribe(args: PrescribeArgs): PlannedExercise {
     };
   }
   let result = prescribeForLoad(args);
-  // A mode change must not silently undo a relevant chosen dose or compensate its repetitions.
+  // Preserve active problem-related dose caps across mode switches AND derive mode-appropriate
+  // doses from demonstrated work instead of collapsing heavy/moderate/light to identical numbers.
   const last=args.history.filter(h=>h.sessionStatus!=='preview'&&hasWork(h)).at(-1);
   if(last && !['blocked','review_required'].includes(result.state) && ['external_kg','assistance_kg','bodyweight_plus_kg'].includes(exercise(args.exerciseId).loadKind)) {
-    const assistance=exercise(args.exerciseId).loadKind==='assistance_kg';
-    const all=adaptiveNext({previous:{...toRecommendation(last.plan),bandMin:result.bandMin,bandMax:result.bandMax},history:args.history.map(toExposure),experience:args.experience,increment:prescriptionIncrement(args),impactedRegion:args.gate.impactedRegion,hold:result.state!=='normal'||args.gate.recovery?.modeCap!=null,maxLoadKg:args.settings?.maxLoadKg??undefined,availableLoads:args.availableLoads,bodyweightKg:args.bodyweightKg,loadModel:assistance?'assistance':exercise(args.exerciseId).loadKind==='bodyweight_plus_kg'?'added':'mass'});
+    const kind=exercise(args.exerciseId).loadKind;
+    const assistance=kind==='assistance_kg';
+    const loadModel=assistance?'assistance' as const:kind==='bodyweight_plus_kg'?'added' as const:'mass' as const;
+    const inc=prescriptionIncrement(args);
+    const allExposures=args.history.map(toExposure);
+    const all=adaptiveNext({
+      previous:{...toRecommendation(last.plan),bandMin:result.bandMin,bandMax:result.bandMax,mode:args.mode},
+      history:allExposures,increment:inc,impactedRegion:args.gate.impactedRegion,
+      hold:result.state!=='normal'||args.gate.recovery?.modeCap!=null,
+      maxLoadKg:args.settings?.maxLoadKg??undefined,availableLoads:args.availableLoads,bodyweightKg:args.bodyweightKg,
+      loadModel,supplied1RM:args.performedSetsOnly?null:result.estimatedOneRM,
+      allowStrategicVariation:args.allowStrategicVariation??true,nowUtc:args.nowUtc,
+    });
+    const problemChosen=all.adaptive?.chosenReason==='problem'?all.adaptive.chosenDose:null;
     const observed=all.adaptive?.chosenDose??all.adaptive?.workingDose??all.adaptive?.confirmed;
-    if(observed && result.state!=='restart') result={...result,kg:all.kg,reps:all.reps,sets:Math.min(result.sets,all.sets),adaptive:all.adaptive,reasons:[...new Set([...all.reasons,...result.reasons.filter(r=>!['INITIAL_HEURISTIC','DERIVED_FROM_OTHER_MODE','DOUBLE_PROGRESS_REPS','DOUBLE_PROGRESS_WEIGHT','USER_DOSE_ADAPTED','WAIT_FOR_SECOND_CONFIRMED_PASS'].includes(r))])],calibration:false};
+    const { latest: sameModeLatest } = latestFor(args.history, args.mode);
+    // When this mode has no own history yet, derive a mode-appropriate dose from actual performed
+    // work and the shared capacity profile (never a stale 1RM or identical mode collapse).
+    if(!sameModeLatest && observed && result.state!=='restart') {
+      const [bandMin,bandMax]=repBandFor(args.exerciseId,args.mode);
+      if(last.plan.mode!==args.mode && kind==='external_kg') {
+        const fit=fitCapacityProfile(allExposures,'mass',{bodyweightKg:args.bodyweightKg,supplied1RM:args.performedSetsOnly?null:result.estimatedOneRM,nowUtc:args.nowUtc});
+        let derivedKg: number;
+        let derivedReps: number;
+        if(args.mode==='light') {
+          derivedKg=roundDownKg(observed.kg*0.85,inc);
+          derivedReps=Math.min(bandMax,Math.max(bandMin,observed.reps+2));
+        } else if(args.mode==='heavy') {
+          const targetReps=bandMin===3&&bandMax===6?4:bandMin;
+          const upKg=roundDownKg(observed.kg+inc,inc);
+          const canStepUp=targetReps<observed.reps && fit.summary.observations>=2 && predictFeasibility(fit,upKg,targetReps,0).feasibleProb>=0.70;
+          derivedKg=canStepUp?upKg:observed.kg;
+          derivedReps=targetReps;
+        } else {
+          // Moderate derived from heavy or light demonstrated work.
+          derivedKg=last.plan.mode==='heavy'?roundDownKg(observed.kg*0.92,inc):observed.kg;
+          derivedReps=bandMin;
+        }
+        if(derivedKg<=0) derivedKg=observed.kg;
+        result={...result,kg:derivedKg,reps:derivedReps,bandMin,bandMax,sets:Math.min(result.sets,all.sets),adaptive:all.adaptive,calibration:false,
+          reasons:[...new Set(['DERIVED_FROM_OTHER_MODE',...result.reasons.filter(r=>!['INITIAL_HEURISTIC'].includes(r)),...(fit.summary.profileStatus==='conflicting'?['CAPACITY_PROFILE_UNCERTAIN']:[])])]};
+      } else {
+        result={...result,kg:all.kg,reps:all.reps,sets:Math.min(result.sets,all.sets),...(all.setTargets?{setTargets:all.setTargets}:{}),adaptive:all.adaptive,
+          reasons:[...new Set([...all.reasons,...result.reasons.filter(r=>!['INITIAL_HEURISTIC','DERIVED_FROM_OTHER_MODE','DOUBLE_PROGRESS_REPS','DOUBLE_PROGRESS_WEIGHT','USER_DOSE_ADAPTED','WAIT_FOR_SECOND_CONFIRMED_PASS'].includes(r))])],calibration:false};
+      }
+    } else if(sameModeLatest && observed && result.state!=='restart') {
+      // Carry forward unified capacity profile and cross-mode safety without overwriting distinct mode doses.
+      result={...result,adaptive:result.adaptive?{...result.adaptive,capacity:all.adaptive?.capacity??result.adaptive.capacity,capacityProfile:all.adaptive?.capacityProfile??result.adaptive.capacityProfile}:all.adaptive};
+    }
+    // Active problem-related reductions ALWAYS override across modes in their changed dimensions.
+    if(problemChosen && result.state!=='restart') {
+      const dims=all.adaptive?.chosenDimensions??[];
+      const cappedKg=dims.includes('load')&&result.kg!==null?(assistance?Math.max(result.kg,problemChosen.kg):Math.min(result.kg,problemChosen.kg)):result.kg;
+      const cappedReps=dims.includes('reps')?Math.min(result.reps,problemChosen.reps):result.reps;
+      const cappedSets=dims.includes('sets')?Math.min(result.sets,problemChosen.sets):result.sets;
+      const {setTargets:_drop,...rest}=result;void _drop;
+      result={...rest,kg:cappedKg,reps:cappedReps,sets:cappedSets,adaptive:all.adaptive,calibration:false,
+        reasons:[...new Set(['USER_DOSE_ADAPTED',...result.reasons.filter(r=>!['DOUBLE_PROGRESS_REPS','DOUBLE_PROGRESS_WEIGHT','CAPACITY_SUPPORTED_WEIGHT_STEP','EASY_SELECTED_DOSE_TRIAL','STRATEGIC_VARIATION_PLANNED'].includes(r))])]};
+    }
     // Explicit, bounded day adjustment from demonstrated work, never an old max estimate.
     // 5/10 percent are product heuristics. The ordinary level remains separately recorded.
-    if(observed && exercise(args.exerciseId).loadKind==='external_kg' && args.gate.recovery?.modeCap && result.state!=='restart') {
+    const workingAnchor=result.kg!==null?{kg:result.kg,reps:result.reps,sets:result.sets}:observed;
+    if(workingAnchor && exercise(args.exerciseId).loadKind==='external_kg' && args.gate.recovery?.modeCap && result.state!=='restart') {
       const factor=args.gate.recovery.modeCap==='light'?.9:.95;
-      result={...result,kg:roundDownKg(observed.kg*factor,prescriptionIncrement(args)),reps:observed.reps,
-        reasons:['TEMPORARY_LOAD_REDUCED',...result.reasons.filter(r=>r!=='RECOVERY_HOLD')],
-        doseContext:{version:'DOSE/2.1.0',ordinarySets:args.ordinarySets??args.sets,temporaryReasons:[...new Set([...(args.temporaryReasons??[]),'TEMPORARY_LOAD_REDUCED'])],workingLevel:observed}};
+      const {setTargets:_drop,...rest}=result;void _drop;
+      result={...rest,kg:roundDownKg(workingAnchor.kg*factor,inc),reps:workingAnchor.reps,
+        reasons:['TEMPORARY_LOAD_REDUCED',...result.reasons.filter(r=>r!=='RECOVERY_HOLD' && r!=='STRATEGIC_VARIATION_PLANNED')],
+        doseContext:{version:'DOSE/2.1.0',ordinarySets:args.ordinarySets??args.sets,temporaryReasons:[...new Set([...(args.temporaryReasons??[]),'TEMPORARY_LOAD_REDUCED'])],workingLevel:workingAnchor}};
     }
   }
   result=restoreTemporarySets(result,args,last??null);
   const maximum=args.settings?.maxLoadKg;
-  if(maximum!=null && result.kg!==null && result.kg>maximum) result={...result,kg:roundDownKg(maximum,prescriptionIncrement(args)),reasons:[...result.reasons,'USER_MAX_LOAD_CAP']};
+  if(maximum!=null && result.kg!==null && result.kg>maximum) result={...result,kg:roundDownKg(maximum,incForCap(args)),reasons:[...result.reasons,'USER_MAX_LOAD_CAP']};
+  if(maximum!=null && result.setTargets) {
+    const inc=incForCap(args);
+    const capped=result.setTargets.map(t=>t.kg!==null&&t.kg>maximum?{...t,kg:roundDownKg(maximum,inc)}:t);
+    result={...result,setTargets:capped.every(t=>t.kg===capped[0].kg&&t.reps===capped[0].reps)?undefined:capped};
+  }
   return args.performedSetsOnly ? { ...result, loadSourcePolicyVersion: 'STYRKA-LOAD-SOURCE/1.0.0' } : result;
 }
+const incForCap=(args:PrescribeArgs)=>prescriptionIncrement(args);
 
 /** Restore only the engine's temporary set reduction, never an active selected set dose. */
 export function restoreTemporarySets(result:PlannedExercise,args:Pick<PrescribeArgs,'sets'|'ordinarySets'|'temporaryReasons'|'gate'>,last:PerformedExercise|null):PlannedExercise {
@@ -308,7 +372,6 @@ function prescribeExternal(args: PrescribeArgs): PlannedExercise {
   const next = recommendNext({
     previous: toRecommendation(latest.plan),
     history: exposures,
-    experience: args.experience,
     increment: inc,
     hoursSinceRelevant: args.gate.hoursSinceRelevant, recovery: args.gate.recovery,
     relevantSymptoms: args.gate.relevantSymptoms,
@@ -316,6 +379,9 @@ function prescribeExternal(args: PrescribeArgs): PlannedExercise {
     minKg: 0,
     maxLoadKg: maxLoad,
     availableLoads: args.availableLoads,
+    supplied1RM: args.performedSetsOnly ? null : e1rm,
+    allowStrategicVariation: args.allowStrategicVariation ?? true,
+    nowUtc: args.nowUtc,
     hold: gate.state !== 'normal' || args.gate.recovery?.modeCap != null,
   });
   let kg = next.kg;
@@ -333,14 +399,15 @@ function deriveFromOtherMode(args: PrescribeArgs, inc: number): { kg: number } |
     const loads = workDone(h.sets).flatMap((s) => s.actualKg !== null && s.actualKg > 0 ? [s.actualKg] : []);
     return loads.length ? Math.min(...loads) : null;
   };
-  const load = (h: PerformedExercise) => args.performedSetsOnly || h.plan.calibration ? actualLoad(h) : h.plan.kg;
-  const others = args.history.filter((h) => h.plan.mode !== args.mode && load(h) !== null && hasWork(h));
+  // Always derive from actual performed work, never from an unperformed forecast plan.
+  const others = args.history.filter((h) => h.sessionStatus !== 'preview' && h.plan.mode !== args.mode && actualLoad(h) !== null && hasWork(h));
   const src = others[others.length - 1];
-  if (!src || load(src) === null) return null;
-  const pctSrc = START_PCT[args.experience][src.plan.mode];
-  const pctDst = START_PCT[args.experience][args.mode];
+  if (!src) return null;
+  const performedKg = actualLoad(src)!;
+  const pctSrc = START_PCT_BY_MODE[src.plan.mode];
+  const pctDst = START_PCT_BY_MODE[args.mode];
   if (pctDst > pctSrc) return null; // aldrig uppåt utan uppskattning
-  const kg = roundDownKg((load(src)! / pctSrc) * pctDst, inc);
+  const kg = roundDownKg((performedKg / pctSrc) * pctDst, inc);
   return kg > 0 ? { kg } : null;
 }
 
@@ -391,9 +458,9 @@ export function progressionDecision(args: {
   const latest=exposures.at(-1);
   const kg=latest?.sets.find(s=>s.status==='done')?.plannedKg??0;
   const p: Recommendation={exerciseId:latest?.exerciseId??'plank',kg,reps:previous.reps,sets:previous.sets,bandMin:1,bandMax:previous.bandMax,mode:'moderate',state:'normal',reasons:[],engineVersion:ENGINE_VERSION,confidence:'low'};
-  const next=adaptiveNext({previous:p,history:exposures,experience:'intermediate',increment:1,impactedRegion:false,loadModel:'ordinal'});
+  const next=adaptiveNext({previous:p,history:exposures,increment:1,impactedRegion:false,loadModel:'ordinal'});
   if(next.reasons[0]==='DOUBLE_PROGRESS_REPS') return {kind:'reps_up',reason:'DOUBLE_PROGRESS_REPS'};
-  if(next.reasons[0]==='DOUBLE_PROGRESS_WEIGHT') return {kind:'load_up',reason:'DOUBLE_PROGRESS_WEIGHT'};
+  if(next.reasons[0]==='DOUBLE_PROGRESS_WEIGHT'||next.reasons[0]==='CAPACITY_SUPPORTED_WEIGHT_STEP') return {kind:'load_up',reason:'DOUBLE_PROGRESS_WEIGHT'};
   if(next.reasons[0]==='TWO_CONSECUTIVE_MISSES') return {kind:'load_down',reason:'TWO_CONSECUTIVE_MISSES'};
   return {kind:'hold',reason:next.reasons[0]};
 }

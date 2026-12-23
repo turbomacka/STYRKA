@@ -4,7 +4,7 @@ import type { EquipmentProfile } from './trainingFlow';
 
 export const WARMUP_POLICY = { version: 'WARMUP/2.0.0', heavy: [{ fraction: .5, reps: 5 }, { fraction: .7, reps: 3 }, { fraction: .85, reps: 1 }], normal: [{ fraction: .6, reps: 5 }, { fraction: .8, reps: 3 }] } as const;
 export type WarmupProposal = { load: number; reps: number; policyVersion: string };
-export function warmupSuggestions(i: { workingLoad: number | null; targetReps: number; mode: Mode; category: TimeKind; equipment: EquipmentProfile; experience: Experience; samePatternWorkDone: number; reliableMax?: number | null }): WarmupProposal[] {
+export function warmupSuggestions(i: { workingLoad: number | null; targetReps: number; mode: Mode; category: TimeKind; equipment: EquipmentProfile; experience?: Experience; samePatternWorkDone: number; reliableMax?: number | null }): WarmupProposal[] {
   const e = i.equipment;
   if (i.workingLoad === null || i.workingLoad <= 0 || e.unit !== 'kg' || ['bodyweight', 'bodyweight_added', 'bodyweight_assistance', 'duration'].includes(e.measurement)) return [];
   // Unknown empty bar mass: don't invent a 20 kg bar or promise an achievable loading.
@@ -13,7 +13,7 @@ export function warmupSuggestions(i: { workingLoad: number | null; targetReps: n
   if (!heavy && i.category === 'isolation' && i.samePatternWorkDone >= 2) return [];
   let steps: readonly { fraction: number; reps: number }[] = heavy ? WARMUP_POLICY.heavy : WARMUP_POLICY.normal;
   if (i.category === 'isolation' || i.mode === 'light') steps = [{ fraction: .65, reps: 4 }];
-  else if (i.samePatternWorkDone >= 2 || (i.experience === 'novice' && i.targetReps >= 10)) steps = steps.slice(1);
+  else if (i.samePatternWorkDone >= 2 || (i.mode !== 'heavy' && i.targetReps >= 10)) steps = steps.slice(1);
   const out: WarmupProposal[] = [];
   for (const s of steps) {
     const raw = i.workingLoad * s.fraction;

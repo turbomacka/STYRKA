@@ -9,7 +9,7 @@ import { comparisonKey } from '../domain/trainingFlow';
  * Deterministisk schemagenerator enligt 08 §2 och 02 §7–9.
  * Ren funktion: ingen Date.now, ingen slump, ingen I/O. Samma input + version ⇒ samma output.
  */
-import { ENGINE_VERSION, estimateMinutes, isHeavy, type Experience, type Mode } from '../domain/decision_engine';
+import { ENGINE_VERSION, estimateMinutes, isHeavy, type Mode } from '../domain/decision_engine';
 import { reliableOneRM } from '../domain/maxEvidence';
 import { heavyPairAllowed } from '../domain/heavyPair';
 import type { ExerciseId } from '../domain/catalog';
@@ -88,10 +88,6 @@ function roleFor(slug: ExerciseId, index: number): Role {
   if (ex.bonus) return 'bonus';
   if (ex.timeKind === 'isolation') return 'accessory';
   return 'supplementary';
-}
-
-function experienceFor(ctx: Ctx, slug: ExerciseId): Experience {
-  return ctx.input.exerciseSettings.find((s) => s.exerciseId === slug)?.experience ?? ctx.input.profile.experience;
 }
 
 function settingsFor(ctx: Ctx, slug: ExerciseId) {
@@ -307,25 +303,29 @@ function prescribeItem(ctx: Ctx, it: Item, variantKey = activeVariant(ctx.input.
     ordinarySets: it.ordinarySets??it.sets,
     temporaryReasons: it.reasons.filter(r=>['WEEKLY_FREQUENCY_DISTRIBUTION','ROLLING_WEEK_DOSE_HOLD','RECOVERY_MODE_REDUCED','PLANNED_OVERLAP_DISTRIBUTION'].includes(r)),
     role: it.role,
-    experience: experienceFor(ctx, it.slug),
     settings,
     history,
     gate,
     bodyweightKg: ctx.input.profile.bodyweightKg,
+    nowUtc: ctx.input.nowUtc,
   });
   const configuration = ctx.input.profile.trainingPreferences?.exerciseDefaults[it.slug];
   const withVariant = { ...(variantKey !== 'default' ? { variantKey } : {}), ...(configuration ? { configuration } : {}) };
   const recommended = resolveStartingLoad(ctx.input, p, history, settings, gate);
-  let adapted = configuration ? configuredPrescription(recommended, ctx.history, configuration, {experience:ctx.input.profile.experience,impactedRegion:gate.impactedRegion,hoursSinceRelevant:gate.hoursSinceRelevant,maxLoadKg:settings?.maxLoadKg,recovery:gate.recovery,relevantSymptoms:gate.relevantSymptoms}) : recommended;
+  let adapted = configuration ? configuredPrescription(recommended, ctx.history, configuration, {impactedRegion:gate.impactedRegion,hoursSinceRelevant:gate.hoursSinceRelevant,maxLoadKg:settings?.maxLoadKg,recovery:gate.recovery,relevantSymptoms:gate.relevantSymptoms}) : recommended;
   if(settings?.maxLoadKg!=null && adapted.kg!=null && adapted.kg>settings.maxLoadKg) adapted={...adapted,kg:Math.floor(settings.maxLoadKg/adapted.incrementKg)*adapted.incrementKg,reasons:[...adapted.reasons,'USER_MAX_LOAD_CAP']};
+  if(settings?.maxLoadKg!=null && adapted.setTargets) {
+    const capped=adapted.setTargets.map(t=>t.kg!=null&&t.kg>settings.maxLoadKg!?{...t,kg:Math.floor(settings.maxLoadKg!/adapted.incrementKg)*adapted.incrementKg}:t);
+    adapted={...adapted,setTargets:capped.every(t=>t.kg===capped[0].kg&&t.reps===capped[0].reps)?undefined:capped};
+  }
   if(configuration && ['sequential','alternating'].includes(configuration.executionMode) && exercise(it.slug).loadKind==='external_kg' && configuration.equipment.unit==='kg' && configuration.equipment.basis!=='independent') {
     const sideTargets:NonNullable<PlannedExercise['sideTargets']>={};
     for(const side of ['left','right'] as const) {
       const sideHistory=comparableHistory(ctx.history,it.slug,configuration,variantKey,side);
       if(!sideHistory.length) continue;
       const sideGate=gateFor(it.slug,ctx.history,ctx.active,ctx.input.nowUtc,{...configuration,executionMode:'single_side',startingSide:side},ctx.input.restrictions);
-      const sideRaw=prescribe({equipmentStep:configuration.equipment.step,exerciseId:it.slug,mode:it.mode,sets:adapted.sets,role:it.role,experience:experienceFor(ctx,it.slug),settings,history:sideHistory,gate:sideGate,bodyweightKg:ctx.input.profile.bodyweightKg,availableLoads:configuration.equipment.increments.length?configuration.equipment.increments:undefined,performedSetsOnly:ctx.input.profile.trainingPreferences?.loadRecommendationSource==='performed_sets'});
-      const sidePlan=configuredPrescription(sideRaw,sideHistory,configuration,{maxLoadKg:settings?.maxLoadKg,recovery:sideGate.recovery,relevantSymptoms:sideGate.relevantSymptoms,impactedRegion:sideGate.impactedRegion,hoursSinceRelevant:sideGate.hoursSinceRelevant,experience:experienceFor(ctx,it.slug)});
+      const sideRaw=prescribe({equipmentStep:configuration.equipment.step,exerciseId:it.slug,mode:it.mode,sets:adapted.sets,role:it.role,settings,history:sideHistory,gate:sideGate,bodyweightKg:ctx.input.profile.bodyweightKg,availableLoads:configuration.equipment.increments.length?configuration.equipment.increments:undefined,performedSetsOnly:ctx.input.profile.trainingPreferences?.loadRecommendationSource==='performed_sets',nowUtc:ctx.input.nowUtc});
+      const sidePlan=configuredPrescription(sideRaw,sideHistory,configuration,{maxLoadKg:settings?.maxLoadKg,recovery:sideGate.recovery,relevantSymptoms:sideGate.relevantSymptoms,impactedRegion:sideGate.impactedRegion,hoursSinceRelevant:sideGate.hoursSinceRelevant});
       sideTargets[side]={kg:sidePlan.kg,reps:sidePlan.reps};
     }
     if(Object.keys(sideTargets).length) adapted={...adapted,sideTargets};
@@ -381,8 +381,8 @@ function minutesFor(exs: PlannedExercise[], ctx?: Ctx): number {
       // H: ensidiga övningar i katalog 2.0.0 räknas för båda sidor (tidsfaktor 2); version 1 har faktor 1.
       const c=p.configuration;
       const sideMultiplier=c ? (c.executionMode==='sequential'||c.executionMode==='alternating'?2:1) : exercise(p.exerciseId).timeMultiplier;
-      const restSeconds=recommendRest({category:kind,mode:p.mode,strengthFocus:true,experience:ctx?.input.profile.experience??'intermediate',adaptive:ctx?.input.profile.trainingPreferences?.adaptiveRestEnabled??true,kind:'work',nextKind:'work',overrideSeconds:c?.restSeconds??ctx?.input.profile.trainingPreferences?.preferredRestOverrides[p.exerciseId],relativeIntensity:p.kg!==null&&reliableOneRM(p)?p.kg/reliableOneRM(p)!:null}).seconds;
-      return { mode:p.mode,sets:p.sets,kind,firstBarbell,restSeconds,reps:p.reps,seconds:p.targetSeconds??undefined,sideMultiplier,betweenSidesSeconds:sideMultiplier>1?c?.betweenSidesSeconds:0 };
+      const restSeconds=recommendRest({category:kind,mode:p.mode,strengthFocus:true,adaptive:ctx?.input.profile.trainingPreferences?.adaptiveRestEnabled??true,kind:'work',nextKind:'work',overrideSeconds:c?.restSeconds??ctx?.input.profile.trainingPreferences?.preferredRestOverrides[p.exerciseId],relativeIntensity:p.kg!==null&&reliableOneRM(p)?p.kg/reliableOneRM(p)!:null}).seconds;
+      return { mode:p.mode,sets:p.sets,kind,firstBarbell,restSeconds,reps:p.reps,setReps:p.setTargets?.map(t=>t.reps),seconds:p.targetSeconds??undefined,sideMultiplier,betweenSidesSeconds:sideMultiplier>1?c?.betweenSidesSeconds:0 };
     }),
   );
 }
@@ -406,23 +406,28 @@ function pruneToBudget(ctx: Ctx, exs: PlannedExercise[]): { exercises: PlannedEx
   const reduceLast = (pred: (p: PlannedExercise) => boolean, min: number): boolean => {
     for (let i = list.length - 1; i >= 0; i--) {
       if (pred(list[i]) && list[i].sets > min) {
+        const nextSets = list[i].sets - 1;
         const dose=list[i].doseContext??{version:'DOSE/2.1.0' as const,ordinarySets:list[i].sets,temporaryReasons:[]};
-        list[i] = { ...list[i], sets: list[i].sets - 1, doseContext:{...dose,temporaryReasons:[...new Set([...dose.temporaryReasons,'TIME_SETS_REDUCED'])]}, reasons: list[i].reasons.includes('TIME_SETS_REDUCED') ? list[i].reasons : [...list[i].reasons, 'TIME_SETS_REDUCED'] };
+        const nextTargets = list[i].setTargets?.slice(0, nextSets);
+        const keepTargets = nextTargets && nextTargets.length > 1 && nextTargets.some(t => t.kg !== nextTargets[0].kg || t.reps !== nextTargets[0].reps) ? nextTargets : undefined;
+        const { setTargets: _dropTargets, ...baseItem } = list[i]; void _dropTargets;
+        list[i] = { ...baseItem, ...(keepTargets ? { setTargets: keepTargets } : {}), sets: nextSets, doseContext:{...dose,temporaryReasons:[...new Set([...dose.temporaryReasons,'TIME_SETS_REDUCED'])]}, reasons: list[i].reasons.includes('TIME_SETS_REDUCED') ? list[i].reasons : [...list[i].reasons, 'TIME_SETS_REDUCED'] };
         return true;
       }
     }
     return false;
   };
+  // Prioritize fewer exercises with at least 2 working sets over many 1-set exercises.
   // (1) bonus
   while (!fits() && dropLast((p) => p.role === 'bonus', 'TIME_PRUNED_BONUS'));
-  // (2) accessorisset från slutet; övning med 0 set tas bort
+  // (2) accessorisset ned till 2 set, därefter borttagning av lägst prioriterad isolationsövning
   while (!fits()) {
-    if (reduceLast((p) => p.role === 'accessory', 1)) continue;
+    if (reduceLast((p) => p.role === 'accessory', 2)) continue;
     if (dropLast((p) => p.role === 'accessory', 'TIME_PRUNED_ACCESSORY')) continue;
     break;
   }
-  // (3) kompletterande set till min 1
-  while (!fits() && reduceLast((p) => p.role === 'supplementary', 1));
+  // (3) kompletterande set ned till 2 set (prioriterar minst 2 arbetsset)
+  while (!fits() && reduceLast((p) => p.role === 'supplementary', 2));
   // (4) lägst prioriterad kompletterande övning (sist i ordningen)
   while (!fits() && dropLast((p) => p.role === 'supplementary', 'TIME_PRUNED_SUPPLEMENTARY'));
   if (fits()) return { exercises: list, status: 'time_reduced', warnings: ['WARN_TIME'] };
@@ -460,12 +465,19 @@ export function verifyInvariants(snapshot: PlanSnapshot, input: PlannerInput): v
     const hit = active.find((s) => ['persistent', 'limping', 'swelling'].includes(s.reaction) && impactsAreas(e.exerciseId, [s.area]) && (e.configuration?.executionMode!=='single_side'||!s.side||s.side==='both'||s.side==='not_applicable'||s.side===e.configuration.startingSide));
     if (hit) throw new Error(`INVARIANT_REVIEW_${e.exerciseId}`);
     if (e.loadKind === 'external_kg' && e.kg !== null && (e.kg < 0 || e.kg > 500)) throw new Error('INVARIANT_KG_RANGE');
+    if (e.loadKind === 'external_kg' && e.setTargets?.some((t) => t.kg !== null && (t.kg < 0 || t.kg > 500))) throw new Error('INVARIANT_KG_RANGE');
   }
   for (const r of input.restrictions) {
     if (r.active && r.kind === 'block_pair_heavy' && r.exerciseA && r.exerciseB && !heavyPairAllowed(heavyList(snapshot.exercises), r.exerciseA, r.exerciseB)) {
       throw new Error('INVARIANT_PAIR_HEAVY');
     }
   }
+}
+
+function stripInertExperience(input: PlannerInput) {
+  const { experience: _pe, ...profile } = input.profile; void _pe;
+  const exerciseSettings = input.exerciseSettings.map(({ experience: _se, ...rest }) => { void _se; return rest; });
+  return { ...input, profile, exerciseSettings };
 }
 
 function finalize(ctx: Ctx, base: { kind: 'planned' | 'extra'; templateKey: string | null; rotationIndex: number | null; readiness: Readiness | null; extraInputs?: unknown }, exs: PlannedExercise[], status: PlanStatus, warnings: WarningCode[]): PlanSnapshot {
@@ -480,7 +492,7 @@ function finalize(ctx: Ctx, base: { kind: 'planned' | 'extra'; templateKey: stri
     ruleSetVersion: RULESET_VERSION,
     catalogVersion: CATALOG_VERSION,
     generatedAtUtc: ctx.input.nowUtc,
-    inputsHash: hashOf({ input: ctx.input, horizon:ctx.horizon, extra: base.extraInputs ?? null, v: [ENGINE_VERSION, PLANNER_VERSION, RULESET_VERSION, CATALOG_VERSION, TEMPLATE_VERSION] }),
+    inputsHash: hashOf({ input: stripInertExperience(ctx.input), horizon:ctx.horizon, extra: base.extraInputs ?? null, v: [ENGINE_VERSION, PLANNER_VERSION, RULESET_VERSION, CATALOG_VERSION, TEMPLATE_VERSION] }),
     budgetMinutes: ctx.minutes,
     estimatedMinutes: minutesFor(exs,ctx),
     readiness: base.readiness,
@@ -533,15 +545,11 @@ export function planRegular(input: PlannerInput, horizon:PlanningHorizonContext=
     acceptedByUserAt: null,
   }));
   for (const it of items) {
-    if (experienceFor(ctx, it.slug) === 'novice' && it.sets > NOVICE_MAX_SETS) {
-      it.sets = NOVICE_MAX_SETS;
-      it.reasons.push('NOVICE_MAX_SETS');
-    }
     if (it.slug === 'deadlift' && it.mode === 'heavy' && it.sets > DEADLIFT_HEAVY_MAX_SETS) it.sets = DEADLIFT_HEAVY_MAX_SETS;
     it.ordinarySets=it.sets;
   }
   if(input.profile.plannedSessionsPerWeek===3) for(const it of items) {
-    if(it.role!=='main' && it.sets>1) { it.sets=Math.max(1,Math.round(it.sets*2/3));it.reasons.push('WEEKLY_FREQUENCY_DISTRIBUTION'); }
+    if(it.role!=='main' && it.sets>2) { it.sets=Math.max(2,Math.round(it.sets*2/3));it.reasons.push('WEEKLY_FREQUENCY_DISTRIBUTION'); }
   }
   const templateCount = items.length;
   applySubstitutions(ctx, items);
@@ -552,7 +560,6 @@ export function planRegular(input: PlannerInput, horizon:PlanningHorizonContext=
     if (index >= 0) {
       const original = items[index];
       let sets = Math.min(4, Math.max(1, catchUp.sets));
-      if (experienceFor(ctx, catchUp.exerciseId) === 'novice') sets = Math.min(sets, NOVICE_MAX_SETS);
       if (catchUp.exerciseId === 'deadlift' && catchUp.mode === 'heavy') sets = Math.min(sets, DEADLIFT_HEAVY_MAX_SETS);
       items[index] = { ...original, slug: catchUp.exerciseId, templateSlug: catchUp.exerciseId, mode: catchUp.mode, sets, reasons: ['USER_ACCEPTED_CATCH_UP'], substitutionFrom: catchUp.substitutionFrom ?? null, substitutionReason: catchUp.substitutionFrom ? 'USER_ACCEPTED_CATCH_UP' : null };
     }
@@ -680,8 +687,7 @@ export function planExtra(input: PlannerInput, opts: ExtraOptions): PlanSnapshot
       else if (opts.readiness === 'tired' || opts.readiness === 'pain') mode = 'light';
       else mode = 'moderate';
     } else mode = opts.readiness === 'tired' || opts.readiness === 'pain' ? 'light' : 'moderate';
-    const exp = experienceFor(ctx, pick.slug);
-    let sets = mode === 'heavy' ? (exp === 'novice' ? 2 : 3) : 2;
+    let sets = mode === 'heavy' ? (pick.slug === 'deadlift' ? DEADLIFT_HEAVY_MAX_SETS : 3) : 2;
     if (opts.readiness === 'tired') sets = Math.min(sets, 2);
     items.push({ slug: pick.slug, templateSlug: pick.slug, mode, sets, role: idx === 0 ? 'main' : ex.bonus ? 'bonus' : ex.timeKind === 'isolation' ? 'accessory' : 'supplementary', order: idx, reasons, substitutionFrom: null, substitutionReason: null, acceptedByUserAt: null });
     if (ex.timeKind !== 'isolation') usedGroups.add(ex.recoveryGroup);

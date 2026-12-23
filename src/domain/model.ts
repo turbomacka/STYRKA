@@ -3,8 +3,16 @@ import type { ExerciseId } from './catalog';
 import type { Area, EquipmentSlug, LoadDisplayBasis, LoadKind } from './catalog';
 
 /** Versionsnummer som sparas i varje plansnapshot (04 §4). */
-export const RULESET_VERSION = 'STYRKA-RULES/2.3.0' as const;
-export const PLANNER_VERSION = 'STYRKA-PLANNER/2.3.0' as const;
+export const RULESET_VERSION = 'STYRKA-RULES/2.4.0' as const;
+export const PLANNER_VERSION = 'STYRKA-PLANNER/2.4.0' as const;
+
+export type PlannedSetTarget = {
+  kg: number | null;
+  reps: number;
+  targetLoadValue?: number | null;
+  targetSecondLoadValue?: number | null;
+  role?: 'anchor' | 'top' | 'backoff' | 'variation';
+};
 
 export type Readiness = 'good' | 'normal' | 'tired' | 'pain';
 export type SessionKind = 'planned' | 'extra' | 'calibration';
@@ -88,6 +96,8 @@ export type PlannedExercise = {
   /** New immutable recommendation in an unstarted workout; not an exercise substitution. */
   refreshOfSessionExerciseId?: string;
   sideTargets?: Partial<Record<'left'|'right', {kg:number|null;reps:number}>>;
+  /** Optional per-set targets for planned mixed/top+backoff or strategic variation sessions. */
+  setTargets?: PlannedSetTarget[];
   adaptive?: import('./adaptiveProgression').AdaptiveEvidence;
   recommendation?: { version: string; source: import('./startingLoad').RecommendationSource; confidence: Confidence; sourceExerciseId?: string; suggestedKg?: number | null };
   /** Present only when the user explicitly selects the performed-set source policy. */

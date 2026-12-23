@@ -15,10 +15,20 @@ export function configuredPrescription(plan: PlannedExercise, history: Performed
   if(e.unit==='kg' && e.basis!=='independent') {
     if(plan.kg===null) return plan;
     const ceiling=Math.min(plan.kg,context.maxLoadKg??500),minimum=e.minimum??0;
-    const feasible=e.increments.filter(x=>x<=ceiling && x>=minimum);
-    const stepped=+(minimum+Math.floor((ceiling-minimum+1e-9)/e.step)*e.step).toFixed(3);
-    const kg=e.increments.length?(feasible.length?Math.max(...feasible):null):stepped>=minimum?stepped:null;
-    return {...plan,kg,incrementKg:e.step,calibration:kg===null || plan.calibration,...(plan.recommendation?{recommendation:{...plan.recommendation,suggestedKg:kg}}:{})};
+    const snap=(v:number)=>{
+      const feasible=e.increments.filter(x=>x<=v && x>=minimum);
+      const stepped=+(minimum+Math.floor((v-minimum+1e-9)/e.step)*e.step).toFixed(3);
+      return e.increments.length?(feasible.length?Math.max(...feasible):null):stepped>=minimum?stepped:null;
+    };
+    const kg=snap(ceiling);
+    let setTargets=plan.setTargets?.map(t=>{
+      if(t.kg===null)return t;
+      const tKg=snap(Math.min(t.kg,context.maxLoadKg??500));
+      return {...t,kg:tKg};
+    });
+    if(setTargets&&(setTargets.some(t=>t.kg===null)||setTargets.every(t=>t.kg===setTargets![0].kg&&t.reps===setTargets![0].reps))) setTargets=undefined;
+    const {setTargets:_drop,...basePlan}=plan;void _drop;
+    return {...basePlan,...(setTargets?{setTargets}:{}),kg,incrementKg:e.step,calibration:kg===null || plan.calibration,...(plan.recommendation?{recommendation:{...plan.recommendation,suggestedKg:kg}}:{})};
   }
   if(e.unit==='s'||e.measurement==='bodyweight') return plan;
   const key=comparisonKey(plan.exerciseId,c);
@@ -48,7 +58,7 @@ export function configuredPrescription(plan: PlannedExercise, history: Performed
     const selected=sameMode.length?sameMode:exposures,last=selected.at(-1)!,performed=last.sets.filter(s=>s.status==='done'&&s.role!=='extra');
     if(!performed.length)return null;
     const args={previous:{exerciseId:last.exerciseId,kg:Math.min(...performed.map(s=>s.plannedKg)),reps:last.plannedTargetReps,sets:last.plannedSets??plan.sets,bandMin:plan.bandMin,bandMax:plan.bandMax,mode:plan.mode,state:plan.state,reasons:[],engineVersion:ENGINE_VERSION,confidence:'low' as const},
-      experience:context.experience??'intermediate',increment:e.step,availableLoads:e.increments.length?e.increments:undefined,loadModel:e.unit==='level'?'ordinal' as const:'mass' as const,
+      increment:e.step,availableLoads:e.increments.length?e.increments:undefined,loadModel:e.unit==='level'?'ordinal' as const:'mass' as const,
       impactedRegion:context.impactedRegion??false,relevantSymptoms:context.relevantSymptoms??'none',recovery:context.recovery,hoursSinceRelevant:context.hoursSinceRelevant??(plan.state==='restart'?672:null),hold:plan.state!=='normal'||context.recovery?.modeCap!=null||!sameMode.length,minKg:e.minimum??0,maxLoadKg:e.unit==='kg'?context.maxLoadKg??500:500};
     const normal=recommendNext({...args,history:selected});
     // Dose choices are evaluated before mode partitioning, on the same equipment only.

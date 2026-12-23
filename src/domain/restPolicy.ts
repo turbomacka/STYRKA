@@ -5,7 +5,7 @@ import type { RestRecord } from './trainingFlow';
 
 export const REST_POLICY = { version: 'REST/1.3.0', heavy: 180, compound: 120, isolation: 90, technique: 60, min: 30, max: 300, effortAddition: 30, highIntensityAddition: 60, repDrop: .2, warmup: 60, beforeHeavy: 150 } as const;
 export type RestPerformance = { comparisonKey: string; side: string; load: number | null; secondLoad?: number | null; reps: number | null; targetReps: number | null; rir: number | null; effort?: PerceivedEffort | null; kind: SetKind; technique: string | null };
-export type RestInput = { effort?: PerceivedEffort | null; category: TimeKind; mode: Mode; strengthFocus: boolean; experience: Experience; adaptive: boolean; kind: SetKind; nextKind: SetKind | null; secondSidePending?: boolean; betweenSidesSeconds?: number; overrideSeconds?: number | null; relativeIntensity?: number | null; effortRir?: number | null; current?: RestPerformance; previous?: RestPerformance };
+export type RestInput = { effort?: PerceivedEffort | null; category: TimeKind; mode: Mode; strengthFocus: boolean; experience?: Experience; adaptive: boolean; kind: SetKind; nextKind: SetKind | null; secondSidePending?: boolean; betweenSidesSeconds?: number; overrideSeconds?: number | null; relativeIntensity?: number | null; effortRir?: number | null; current?: RestPerformance; previous?: RestPerformance };
 export function recommendRest(i: RestInput): { seconds: number; reasons: string[]; version: string } {
   const result = (seconds: number, reasons: string[]) => ({ seconds, reasons, version: REST_POLICY.version });
   if (i.secondSidePending) return result(i.betweenSidesSeconds ?? 0, ['BETWEEN_SIDES']);

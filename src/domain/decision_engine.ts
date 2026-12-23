@@ -1,12 +1,13 @@
 import { adaptiveNext, type AdaptiveEvidence, type ProgressionOptions, type TrainingLevel } from './adaptiveProgression';
-import type { PerceivedEffort } from './model';
+import type { PerceivedEffort, PlannedSetTarget } from './model';
 import type { RecoveryAssessment } from './recoveryPolicy';
 import { recommendRest } from './restPolicy';
-/** STYRKA ENGINE/2.3.0. Pure adaptive policy entry point.
+/** STYRKA ENGINE/2.4.0. Pure adaptive policy entry point.
  * Product heuristics are NOT clinical rules. All percentages and intervals are
  * configurable and subject to validation. Never interpret as injury probabilities.
+ * Self-rated experience is retained only as an inert legacy type and never drives decisions.
  */
-export const ENGINE_VERSION = '2.3.0' as const;
+export const ENGINE_VERSION = '2.4.0' as const;
 export type Experience = 'novice'|'intermediate'|'experienced';
 export type Mode = 'heavy'|'moderate'|'light';
 export type Evidence = 'E1'|'E2'|'H'|'U';
@@ -16,8 +17,19 @@ export type LiftEstimate = { kind:'1rm'|'3rm'; kg:number; testedAt?:string; meas
 export type SymptomState = 'none'|'baseline'|'transient'|'persistent'|'limping'|'swelling'|'unknown';
 export type SetResult = { effort?:PerceivedEffort|null; originalKg?:number|null; originalReps?:number|null; role?:'ordinary'|'extra'; plannedKg:number; actualKg:number; plannedReps:number; actualReps:number; rir:number|null; technique:'controlled'|'uncertain'|'poor'; status:'done'|'skipped'; kind:'work'|'warmup' };
 export type Exposure = { attemptBaseline?:TrainingLevel|null; attempted?:TrainingLevel|null; shortObservedRest?:boolean; id?:string; originalKg?:number|null; plannedSets?:number; finished?:boolean; exerciseId:ExerciseId; whenUtc:string; complete:boolean; plannedTargetReps:number; bandMax:number; sets:SetResult[]; symptom:SymptomState; voluntaryAbort?:boolean };
-export type Recommendation = { adaptive?:AdaptiveEvidence; exerciseId:ExerciseId; kg:number|null; reps:number; sets:number; bandMin:number; bandMax:number; mode:Mode; state:Recovery; reasons:string[]; engineVersion:string; confidence:'unknown'|'low'|'medium'|'high' };
-const START:Record<Experience,Record<Mode,number>>={novice:{heavy:.65,moderate:.60,light:.50},intermediate:{heavy:.775,moderate:.70,light:.60},experienced:{heavy:.825,moderate:.725,light:.625}};
+export type Recommendation = { adaptive?:AdaptiveEvidence; setTargets?:PlannedSetTarget[]; exerciseId:ExerciseId; kg:number|null; reps:number; sets:number; bandMin:number; bandMax:number; mode:Mode; state:Recovery; reasons:string[]; engineVersion:string; confidence:'unknown'|'low'|'medium'|'high' };
+/** Experience-invariant initial heuristic load shares of estimated 1RM. */
+export const START_BY_MODE:Record<Mode,number>={heavy:.775,moderate:.70,light:.60};
+const HEAVY_HINGE_BARBELL = new Set(['deadlift','sumo_deadlift','trap_bar_deadlift']);
+const BARBELL_COMPOUNDS = new Set(['squat','front_squat','safety_bar_squat','bench_press','incline_bench_press','overhead_press','seated_barbell_press','romanian_deadlift','stiff_leg_deadlift','barbell_row']);
+const ISOLATION_EXERCISES = new Set(['cable_lateral_raise','dumbbell_lateral_raise','lateral_raise_machine','biceps_curl','dumbbell_curl','cable_curl','incline_dumbbell_curl','triceps_pushdown','rope_pushdown','overhead_triceps_extension','cable_crunch','machine_crunch','weighted_crunch','plank']);
+/** Exercise- and role-specific programming rep bands (product heuristics, NOT mandatory progression caps). */
+export function repBandFor(exerciseId:string, mode:Mode):[number,number]{
+  if(HEAVY_HINGE_BARBELL.has(exerciseId)) return mode==='heavy'?[3,5]:mode==='moderate'?[5,8]:[6,9];
+  if(BARBELL_COMPOUNDS.has(exerciseId)) return mode==='heavy'?[3,6]:mode==='moderate'?[6,9]:[8,12];
+  if(ISOLATION_EXERCISES.has(exerciseId)) return mode==='light'?[10,15]:[8,12];
+  return mode==='heavy'?[5,8]:mode==='moderate'?[6,10]:[8,12];
+}
 const REGIONS:Record<string,string[]>={squat:['knee','hip','lower_back'],deadlift:['knee','hip','lower_back'],romanian_deadlift:['hip','lower_back','hamstring'],bench_press:['shoulder','elbow','wrist'],overhead_press:['shoulder','elbow','wrist'],assisted_pullup:['shoulder','elbow','wrist'],lat_pulldown:['shoulder','elbow'],cable_lateral_raise:['shoulder']};
 function assertFinitePos(v:number,label:string){ if(!Number.isFinite(v)||v<=0) throw new Error(`INVALID_${label}`); }
 export function estimatedOneRepMax(e:LiftEstimate):number { assertFinitePos(e.kg,'WEIGHT'); if(e.kg>500)throw new Error('WEIGHT_TOO_LARGE'); return e.kind==='1rm'? e.kg : +(e.kg*1.1).toFixed(3); }
@@ -35,16 +47,17 @@ export function recoveryGate(hoursSinceRelevant:number|null, symptom:SymptomStat
   if(hoursSinceRelevant>312) return {state:'restart',factor:.95,dropOneSet:true,reason:'RESTART_AFTER_13D'};
   return {state:'normal',factor:1,dropOneSet:false,reason:'NORMAL_TIME_WINDOW'};
 }
-export function initialPrescription(args:{exerciseId:ExerciseId;estimate:LiftEstimate|null;experience:Experience;mode:Mode;increment:number;manualSetOverride?:number;maxLoadKg?:number}):Recommendation{
-  const {exerciseId,estimate,experience,mode,increment}=args;assertFinitePos(increment,'INCREMENT');
-  let sets=experience==='novice'?2:(mode==='light'?2:3);
+export function initialPrescription(args:{exerciseId:ExerciseId;estimate:LiftEstimate|null;experience?:Experience;mode:Mode;increment:number;manualSetOverride?:number;maxLoadKg?:number}):Recommendation{
+  const {exerciseId,estimate,mode,increment}=args;assertFinitePos(increment,'INCREMENT');
+  let sets=mode==='light'?2:(exerciseId==='deadlift'&&mode==='heavy'?2:3);
   if(args.manualSetOverride!==undefined){if(!Number.isInteger(args.manualSetOverride)||args.manualSetOverride<1||args.manualSetOverride>4)throw new Error('INVALID_SETS');sets=args.manualSetOverride;}
-  const range=experience==='novice'?(mode==='light'?[10,12]:[8,10]):(mode==='heavy'?[5,7]:(mode==='moderate'?[6,10]:[8,12]));
+  const range=repBandFor(exerciseId,mode);
+  const initialReps=mode==='heavy'&&range[0]===3&&range[1]===6?4:range[0];
   // Assistance is never convertible to free-weight 1RM.
   const needsManual=exerciseId==='assisted_pullup'||exerciseId==='pullup'||exerciseId==='plank'||!estimate;
   const e1rm=needsManual?null:estimatedOneRepMax(estimate);
-  const proposed=e1rm===null?null:roundDownKg(Math.min(e1rm*START[experience][mode], args.maxLoadKg??Infinity),increment);
-  return {exerciseId,kg:proposed,reps:range[0],sets,bandMin:range[0],bandMax:range[1],mode,state:'normal',reasons:proposed===null?['CALIBRATION_REQUIRED']:['INITIAL_HEURISTIC','ROUNDED_DOWN_TO_EQUIPMENT'],engineVersion:ENGINE_VERSION,confidence:proposed===null?'unknown':(estimate?.measured?'medium':'low')};
+  const proposed=e1rm===null?null:roundDownKg(Math.min(e1rm*START_BY_MODE[mode], args.maxLoadKg??Infinity),increment);
+  return {exerciseId,kg:proposed,reps:initialReps,sets,bandMin:range[0],bandMax:range[1],mode,state:'normal',reasons:proposed===null?['CALIBRATION_REQUIRED']:['INITIAL_HEURISTIC','ROUNDED_DOWN_TO_EQUIPMENT'],engineVersion:ENGINE_VERSION,confidence:proposed===null?'unknown':(estimate?.measured?'medium':'low')};
 }
 /** The continuous assessment owns soft recovery restrictions when supplied. */
 export function prescriptionGate(hours:number|null,symptom:SymptomState,impacted:boolean,recovery?:RecoveryAssessment) {
@@ -78,13 +91,22 @@ export function recommendNext(args:ProgressionOptions & {hoursSinceRelevant:numb
 export type SessionExercise = {exerciseId:ExerciseId;mode:Mode;sets:number;plannedKg?:number|null;estimatedOneRM?:number|null;isMarkedHeavy?:boolean};
 export function isHeavy(x:SessionExercise):boolean{ if(x.isMarkedHeavy || x.mode==='heavy')return true; if(x.plannedKg!==undefined && x.plannedKg!==null && x.estimatedOneRM!==undefined && x.estimatedOneRM!==null && x.estimatedOneRM>0) return x.plannedKg/x.estimatedOneRM>=.75;return false; }
 export function validateHeavyPair(exercises:SessionExercise[],a:ExerciseId,b:ExerciseId):boolean {return !(exercises.some(x=>x.exerciseId===a&&isHeavy(x))&&exercises.some(x=>x.exerciseId===b&&isHeavy(x)));}
-export function estimateMinutes(exercises:Array<{mode:Mode;sets:number;kind:'barbell_compound'|'other_compound'|'isolation';firstBarbell?:boolean;restSeconds?:number;reps?:number;seconds?:number;sideMultiplier?:number;betweenSidesSeconds?:number}>,generalWarmup=4):number{
+export function estimateMinutes(exercises:Array<{mode:Mode;sets:number;kind:'barbell_compound'|'other_compound'|'isolation';firstBarbell?:boolean;restSeconds?:number;reps?:number;setReps?:number[];seconds?:number;sideMultiplier?:number;betweenSidesSeconds?:number}>,generalWarmup=4):number{
   let sum=generalWarmup; for(const [i,x] of exercises.entries()){
     if(x.sets<1||x.sets>6)throw new Error('INVALID_SETS');
     const warmup=x.kind==='barbell_compound'?(x.firstBarbell?5:3):1;
-    const work=Math.max(x.kind==='isolation'?35:45,x.seconds??(x.reps??0)*3)*(x.sideMultiplier??1)/60;
-    const rest=(x.restSeconds??recommendRest({category:x.kind,mode:x.mode,strengthFocus:true,experience:'intermediate',adaptive:false,kind:'work',nextKind:'work'}).seconds)/60;
-    sum+=warmup+x.sets*(work+(x.betweenSidesSeconds??0)/60)+Math.max(0,x.sets-1)*rest+(i===0?0:1);
+    const minWork=x.kind==='isolation'?35:45;
+    let workTotal=0;
+    if(x.setReps?.length) {
+      for(let s=0;s<x.sets;s++){
+        const r=x.setReps[Math.min(s,x.setReps.length-1)];
+        workTotal+=Math.max(minWork,x.seconds??r*3)*(x.sideMultiplier??1)/60;
+      }
+    } else {
+      workTotal=x.sets*Math.max(minWork,x.seconds??(x.reps??0)*3)*(x.sideMultiplier??1)/60;
+    }
+    const rest=(x.restSeconds??recommendRest({category:x.kind,mode:x.mode,strengthFocus:true,adaptive:false,kind:'work',nextKind:'work'}).seconds)/60;
+    sum+=warmup+workTotal+x.sets*(x.betweenSidesSeconds??0)/60+Math.max(0,x.sets-1)*rest+(i===0?0:1);
   } return +sum.toFixed(2);
 }
 export function urgencyForSpontaneous(args:{minutes:number;lastHeavyRelevantHours:number|null;symptom:SymptomState}):{allowHeavy:boolean;reason:string}{
