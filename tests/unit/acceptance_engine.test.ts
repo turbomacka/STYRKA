@@ -124,14 +124,14 @@ describe('04 §2.1 acceptanstest – motor och planerare', () => {
     expect(r.reasons).toContain('CAPACITY_SUPPORTED_WEIGHT_STEP');
   });
 
-  it('11: alla set vid bandets topp, god RIR, steg inom tak ⇒ +1 steg och åter till min-reps (3 i heavy 3–6)', () => {
+  it('11: alla set vid bandets topp, god RIR, steg inom tak ⇒ +1 steg utan rep-krasch (7 → 5 i heavy 3–6)', () => {
     const prev = { ...bench100, reps: 7 };
     const h = [
       exp({ plannedTargetReps: 7, sets: exp().sets.map((s) => ({ ...s, plannedReps: 7, actualReps: 7 })) }),
       exp({ whenUtc: '2026-10-04T12:00:00Z', plannedTargetReps: 7, sets: exp().sets.map((s) => ({ ...s, plannedReps: 7, actualReps: 7 })) }),
     ];
     const r = recommendNext({ previous: prev, history: h, experience: 'intermediate', increment: 2.5, hoursSinceRelevant: 72, relevantSymptoms: 'none', impactedRegion: false });
-    expect([r.kg, r.reps]).toEqual([80, 3]);
+    expect([r.kg, r.reps]).toEqual([80, 5]);
   });
 
   it('12: RIR 0 ⇒ inga automatiska extra kilon', () => {

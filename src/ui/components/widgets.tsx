@@ -11,7 +11,7 @@ import { MODE_SV, SIDE_SV, T } from '../strings';
 import { Icon, LoadConfidence, ReasonPopover, Sheet } from './common';
 
 export { prescriptionText } from '../../domain/prescriptionDisplay';
-import { prescriptionText } from '../../domain/prescriptionDisplay';
+import { displayIntensityLabel, prescriptionText } from '../../domain/prescriptionDisplay';
 import { recommendRest } from '../../domain/restPolicy';
 
 /** Övningskort i förhandsvisning (S07). */
@@ -20,7 +20,7 @@ export function LiftCard({ p, showRir, onSwap }: { p: PlannedExercise; showRir: 
     <li className="card">
       <div className="row spread">
         <h3 style={{ margin: 0 }}>{exercise(p.exerciseId).nameSv}</h3>
-        <span className="chip">{MODE_SV[p.mode]}</span>
+        <span className="chip">{displayIntensityLabel(p)}</span>
       </div>
       <p className="num" style={{ fontSize: 20, fontWeight: 700, margin: '6px 0' }}>
         {prescriptionText(p)}
@@ -29,7 +29,7 @@ export function LiftCard({ p, showRir, onSwap }: { p: PlannedExercise; showRir: 
         {p.reps>=p.bandMin&&p.reps<=p.bandMax&&!p.sideTargets&&<span>
           {T.INFO_RECOMMEND}: {p.bandMin === p.bandMax ? `${p.bandMin}` : `${p.bandMin}–${p.bandMax}`} reps per set
         </span>}
-        {showRir && p.mode === 'heavy' && <span>· sikta på 2–3 repetitioner kvar</span>}
+        {showRir && displayIntensityLabel(p) === 'Tung' && <span>· sikta på 2–3 repetitioner kvar</span>}
         {p.kg !== null && <LoadConfidence confidence={p.confidence} />}
         {p.substitutionFrom && <span>· ersätter {exercise(p.substitutionFrom).nameSv}</span>}
       </div>

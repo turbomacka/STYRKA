@@ -130,6 +130,16 @@ Efter CI-körning `51309669103` (där `build-and-unit` och `db` var gröna) och 
 * `e2e/balance.spec.ts`: efter borttagning av `NOVICE_MAX_SETS = 2` ger A/B/C-rotationen nu störst lucka i `horisontell press (1 av 6 planerade arbetsset)` i stället för `vertikalt drag (0 av 4)`.
 * `e2e/manualDoseScenario.ts` och `e2e-staging/manual_dose.spec.ts`: Pass 1 har 3 arbetsset (`50 kg × 10 reps · Lätt`), Pass 3 (lätt dag) härleder separat dos `2 × 12 reps · 42,5 kg` i stället för `2 × 11 reps · 50 kg`, och Pass 4 (tung dag) föreslår `3 × 3 reps · 52,5 kg` i stället för `2 × 8 reps`.
 
+### STYRKA v2.5.0 — Ärliga intensitetsetiketter, APRE-steg, autonomi utan straff och kalibrerad återhämtning (2026-12-25)
+
+* **Versioner:** `ENGINE/2.5.0`, `STYRKA-RULES/2.5.0`, `STYRKA-PLANNER/2.5.0`, `ADAPTIVE/2.5.0`, `RECOVERY/3.3.0`, `REPLAN-FEEDBACK/3.2.0`, `STYRKA-METOD/2.5.0`.
+* **Ärliga intensitetsetiketter (`displayIntensityLabel`):** UI visar `Kalibrering`, `Omstart`, `Återhämtning`, `Startvikt`, `Lätt`, `Medel` eller `Tung` utifrån faktisk relativ intensitet och repetitionszon utan att ändra intern `mode`/`data-mode`. Tipset `sikta på 2–3 repetitioner kvar` visas bara när etiketten faktiskt är `Tung`.
+* **APRE-inspirerade proportionella steg utan rep-krasch:** Vid `easy`/`too_easy` och tydlig marginal kan vikten ta upp till 3 steg (max ±10 %, under `maxLoadKg` och utan smärta/problem) med bevarad stimulans (`nextStepReps = clamp(reps - 2, bandMin, bandMax)`). Exempel: `50 kg × 10 Lätt` i `squat heavy [3, 6]` ger `55 kg × 6` i stället för `52,5 kg × 3`, och `60 kg × 6` i `[3, 6]` ger `62,5 kg × 4`.
+* **Autonomi utan straff (`ONE_OFF_LIGHTER_SESSION_KEEPS_BASELINE`):** Ett enstaka lättare pass (> 15 % under bekräftad styrka, utan smärta/`impactedRegion`) raderar inte etablerad baslinje; först ett andra lättare pass i rad anpassar baslinjen nedåt.
+* **Delad kapacitetsprofil över modes & snabbare `ok`-repprogression:** `prescribeExternal` skickar all mode-historik till `fitCapacityProfile`. Härledning till `light` kapar inte längre vikten med 15 % när man redan ligger i lätta rep-spannet (`50 kg × 10 Lätt` → `50 kg × 11`). Kontrollerade `ok`-pass med stöd av ≥ 2 exponeringar kan öka +1 rep direkt (färska vikthopp och `hard` behåller 2 resp. 3 bekräftelsepass).
+* **Kalibrerad återhämtning (`RECOVERY/3.3.0`) utan dubbelsänkning:** `halfLifeHours = 22`, `moderateThreshold = 0.78`, `lightThreshold = 1.75` (normalt `3 × 8 Lagom` ger inte längre falsk broms efter 48 h). `RECOVERY_MODE_REDUCED` (`moderate`) staplar inte längre `-5 %` `TEMPORARY_LOAD_REDUCED` ovanpå.
+* **Ny golden-baslinje:** `tests/unit/golden/plans_adaptive_v2_5.json` (`2100` planer, `6831` övningar, SHA256 `e19e5b93f54fa24ad6549f492a505d8488d19822a34a0632991492b794d65950`).
+
 ### Staging och manuell PWA-kontroll
 
 Staging har **inte** publicerats i denna arbetsomgång (enbart push till GitHub). För publicering enligt `docs/RELEASE_RUNBOOK.md`:

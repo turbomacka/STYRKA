@@ -98,6 +98,8 @@ export const REASONS: Record<string, { text: string; ev: Ev }> = {
   CAPACITY_SUPPORTED_WEIGHT_STEP: { text: 'Du klarade seten kontrollerat med god marginal. Nästa pass provar vi ett något tyngre steg.', ev: 'H' },
   STRATEGIC_VARIATION_PLANNED: { text: 'Nästa pass varierar tyngre och lättare arbetsset för att både utveckla styrka och ge ett bättre underlag för kommande vikter.', ev: 'H' },
   CAPACITY_PROFILE_UNCERTAIN: { text: 'Dina prestationer vid tyngre och lättare belastning ger lite olika bild av kapaciteten. Kommande pass hjälper oss att få en bättre skattning.', ev: 'H' },
+  ONE_OFF_LIGHTER_SESSION_KEEPS_BASELINE: { text: 'Ett enstaka lättare pass raderar inte din tidigare bekräftade nivå. Upprepar du en lägre vikt nästa gång anpassar vi baslinjen dit.', ev: 'H' },
+  PROPORTIONAL_EASY_LOAD_STEP: { text: 'Seten var lätta med tydlig marginal. Nästa pass tar ett proportionellt steg närmare din kapacitet.', ev: 'H' },
   ASSISTANCE_REDUCED: { text: 'Mindre assistans betyder mer egen styrka – det är progression.', ev: 'H' },
   ASSISTANCE_AT_MINIMUM: { text: 'Assistansen är redan på maskinens minsta värde.', ev: 'U' },
   ASSIST_STEP_TOO_LARGE: { text: 'Nästa assistanssteg vore ett för stort hopp. Vi håller kvar.', ev: 'H' },

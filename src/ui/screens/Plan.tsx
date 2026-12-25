@@ -18,7 +18,7 @@ import { activeSession, previewNext } from '../../application/training';
 import { CHANGE_TYPE_SV, getFuturePlan, getNote, getWorkoutDetail, getWorkoutHistory, NOTE_MAX_LENGTH, PLAN_HORIZONS, planRevisions, saveNote, type NoteTarget, type PlanSlot, type WorkoutDetail, type WorkoutSummary } from '../../application/trainingPlan';
 import type { LocalPlanRevision, LocalSession, LocalSessionExercise, LocalSet } from '../../storage/db';
 import { Banner, Expandable, Icon, Segmented } from '../components/common';
-import { prescriptionText } from '../components/widgets';
+import { displayIntensityLabel, prescriptionText } from '../../domain/prescriptionDisplay';
 import { DeleteWorkout } from '../components/DeleteWorkout';
 import { CatchUpCard } from '../components/CatchUpCard';
 import { useServices } from '../services';
@@ -258,7 +258,7 @@ export function SlotRow({ slot, live, activeSession: act, readOnly, printing }: 
                 {live.exercises.map((e) => (
                   <li key={e.exerciseId} className="ex-line">
                     <span>
-                      {exercise(e.exerciseId).nameSv} <span className="chip">{MODE_SV[e.mode]}</span>
+                      {exercise(e.exerciseId).nameSv} <span className="chip">{displayIntensityLabel(e)}</span>
                     </span>
                     <span className="num">{e.calibration && e.kg === null ? `${e.sets} × ${e.reps} reps · ${PLAN.CALIBRATION}` : prescriptionText(e)}</span>
                   </li>
@@ -277,7 +277,7 @@ export function SlotRow({ slot, live, activeSession: act, readOnly, printing }: 
                 {slot.exercises.map((e) => (
                   <li key={`${e.exerciseId}|${e.variantKey}`} className="ex-line">
                     <span>
-                      {exercise(e.exerciseId).nameSv} <span className="chip">{MODE_SV[e.mode]}</span>
+                      {exercise(e.exerciseId).nameSv} <span className="chip">{slot.status === 'provisional' || slot.status === 'ready' ? displayIntensityLabel(e) : MODE_SV[e.mode]}</span>
                       {e.substitutionFrom && <span className="small muted"> · ersätter {exercise(e.substitutionFrom).nameSv.toLowerCase()}</span>}
                     </span>
                     <span className="num">

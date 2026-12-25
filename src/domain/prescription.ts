@@ -243,25 +243,62 @@ export function prescribe(args: PrescribeArgs): PlannedExercise {
       const [bandMin,bandMax]=repBandFor(args.exerciseId,args.mode);
       if(last.plan.mode!==args.mode && kind==='external_kg') {
         const fit=fitCapacityProfile(allExposures,'mass',{bodyweightKg:args.bodyweightKg,supplied1RM:args.performedSetsOnly?null:result.estimatedOneRM,nowUtc:args.nowUtc});
+        const lastWork=workDone(last.sets);
+        const lastWasEasy=lastWork.length>0&&lastWork.filter(s=>s.perceivedEffort==='easy'||s.perceivedEffort==='too_easy').length>=Math.max(1,Math.ceil(lastWork.length*2/3))&&!lastWork.some(s=>['hard','maximal','too_heavy'].includes(s.perceivedEffort??'')||(s.rir!==null&&s.rir<=1));
+        const lastWasHighEffort=lastWork.some(s=>['hard','maximal','too_heavy'].includes(s.perceivedEffort??'')||(s.rir!==null&&s.rir<=1));
+        const extraDerivedReasons:string[]=[];
+        const maxCap=args.settings?.maxLoadKg??Infinity;
         let derivedKg: number;
         let derivedReps: number;
         if(args.mode==='light') {
-          derivedKg=roundDownKg(observed.kg*0.85,inc);
-          derivedReps=Math.min(bandMax,Math.max(bandMin,observed.reps+2));
+          if(observed.reps>=bandMin&&!lastWasHighEffort&&!problemChosen) {
+            // Already performed in the light rep band: never artificially cut load by 15%.
+            derivedKg=observed.kg;
+            derivedReps=Math.min(bandMax,observed.reps+(lastWasEasy?1:0));
+            if(lastWasEasy) extraDerivedReasons.push('EASY_SELECTED_DOSE_TRIAL');
+          } else {
+            derivedKg=roundDownKg(observed.kg*0.85,inc);
+            derivedReps=Math.min(bandMax,Math.max(bandMin,observed.reps+2));
+          }
         } else if(args.mode==='heavy') {
           const targetReps=bandMin===3&&bandMax===6?4:bandMin;
-          const upKg=roundDownKg(observed.kg+inc,inc);
-          const canStepUp=targetReps<observed.reps && fit.summary.observations>=2 && predictFeasibility(fit,upKg,targetReps,0).feasibleProb>=0.70;
-          derivedKg=canStepUp?upKg:observed.kg;
+          derivedKg=observed.kg;
+          if(targetReps<observed.reps&&!args.gate.impactedRegion&&!lastWasHighEffort&&(fit.summary.observations>=2||lastWasEasy)) {
+            const capKg=Math.min(observed.kg*1.15+1e-9,maxCap);
+            let cursor=observed.kg;
+            for(let step=0;step<3;step++) {
+              const cand=+(cursor+inc).toFixed(3);
+              if(cand>capKg) break;
+              cursor=cand;
+              const pred=predictFeasibility(fit,cand,targetReps,0);
+              if(pred.feasibleProb>=0.75&&pred.conservativeReserve>=1.5) derivedKg=cand;
+            }
+            if(derivedKg>observed.kg&&lastWasEasy) extraDerivedReasons.push('PROPORTIONAL_EASY_LOAD_STEP');
+          }
           derivedReps=targetReps;
         } else {
           // Moderate derived from heavy or light demonstrated work.
-          derivedKg=last.plan.mode==='heavy'?roundDownKg(observed.kg*0.92,inc):observed.kg;
+          if(last.plan.mode==='heavy'&&observed.reps<bandMin) {
+            derivedKg=roundDownKg(observed.kg*0.90,inc);
+          } else if(last.plan.mode==='light'&&observed.reps>bandMax&&!args.gate.impactedRegion&&!lastWasHighEffort&&(fit.summary.observations>=2||lastWasEasy)) {
+            const capKg=Math.min(observed.kg*1.10+1e-9,maxCap);
+            derivedKg=observed.kg;
+            let cursor=observed.kg;
+            for(let step=0;step<3;step++) {
+              const cand=+(cursor+inc).toFixed(3);
+              if(cand>capKg) break;
+              cursor=cand;
+              const pred=predictFeasibility(fit,cand,bandMin,0);
+              if(pred.feasibleProb>=0.75&&pred.conservativeReserve>=1.5) derivedKg=cand;
+            }
+          } else {
+            derivedKg=observed.kg;
+          }
           derivedReps=bandMin;
         }
         if(derivedKg<=0) derivedKg=observed.kg;
         result={...result,kg:derivedKg,reps:derivedReps,bandMin,bandMax,sets:Math.min(result.sets,all.sets),adaptive:all.adaptive,calibration:false,
-          reasons:[...new Set(['DERIVED_FROM_OTHER_MODE',...result.reasons.filter(r=>!['INITIAL_HEURISTIC'].includes(r)),...(fit.summary.profileStatus==='conflicting'?['CAPACITY_PROFILE_UNCERTAIN']:[])])]};
+          reasons:[...new Set([...extraDerivedReasons,'DERIVED_FROM_OTHER_MODE',...result.reasons.filter(r=>!['INITIAL_HEURISTIC'].includes(r)),...(fit.summary.profileStatus==='conflicting'?['CAPACITY_PROFILE_UNCERTAIN']:[])])]};
       } else {
         result={...result,kg:all.kg,reps:all.reps,sets:Math.min(result.sets,all.sets),...(all.setTargets?{setTargets:all.setTargets}:{}),adaptive:all.adaptive,
           reasons:[...new Set([...all.reasons,...result.reasons.filter(r=>!['INITIAL_HEURISTIC','DERIVED_FROM_OTHER_MODE','DOUBLE_PROGRESS_REPS','DOUBLE_PROGRESS_WEIGHT','USER_DOSE_ADAPTED','WAIT_FOR_SECOND_CONFIRMED_PASS'].includes(r))])],calibration:false};
@@ -283,8 +320,10 @@ export function prescribe(args: PrescribeArgs): PlannedExercise {
     // Explicit, bounded day adjustment from demonstrated work, never an old max estimate.
     // 5/10 percent are product heuristics. The ordinary level remains separately recorded.
     const workingAnchor=result.kg!==null?{kg:result.kg,reps:result.reps,sets:result.sets}:observed;
-    if(workingAnchor && exercise(args.exerciseId).loadKind==='external_kg' && args.gate.recovery?.modeCap && result.state!=='restart') {
-      const factor=args.gate.recovery.modeCap==='light'?.9:.95;
+    const alreadyDowngraded=args.temporaryReasons?.includes('RECOVERY_MODE_REDUCED')??false;
+    const shouldReduceLoad=args.gate.recovery?.modeCap==='light'||(args.gate.recovery?.modeCap==='moderate'&&!alreadyDowngraded);
+    if(workingAnchor && exercise(args.exerciseId).loadKind==='external_kg' && shouldReduceLoad && result.state!=='restart') {
+      const factor=args.gate.recovery?.modeCap==='light'?.9:.95;
       const {setTargets:_drop,...rest}=result;void _drop;
       result={...rest,kg:roundDownKg(workingAnchor.kg*factor,inc),reps:workingAnchor.reps,
         reasons:['TEMPORARY_LOAD_REDUCED',...result.reasons.filter(r=>r!=='RECOVERY_HOLD' && r!=='STRATEGIC_VARIATION_PLANNED')],
@@ -372,6 +411,7 @@ function prescribeExternal(args: PrescribeArgs): PlannedExercise {
   const next = recommendNext({
     previous: toRecommendation(latest.plan),
     history: exposures,
+    capacityHistory: args.history.map(toExposure),
     increment: inc,
     hoursSinceRelevant: args.gate.hoursSinceRelevant, recovery: args.gate.recovery,
     relevantSymptoms: args.gate.relevantSymptoms,

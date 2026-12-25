@@ -1,0 +1,10 @@
+{
+  "ruleSetVersion": "STYRKA-RULES/2.5.0",
+  "plans": 2100,
+  "exercises": 6831,
+  "sha256": "e19e5b93f54fa24ad6549f492a505d8488d19822a34a0632991492b794d65950",
+  "originalBaseline": "plans_pre_cr_3ec01ef.json",
+  "previousPolicy": "plans_adaptive_v2_4.json",
+  "baselineCommit": "1bef21f4a9846c777927ec6874b98e714f796d43",
+  "intentionalChange": "ENGINE/2.5.0: APRE proportional easy steps without rep crash, one-off lighter session autonomy without erasing baseline, cross-mode shared capacity profile and smart derivation, faster controlled ok rep progression, calibrated RECOVERY/3.3.0 without double reduction, honest displayIntensityLabel chips."
+}

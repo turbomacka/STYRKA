@@ -3,8 +3,8 @@ import type { ExerciseId } from './catalog';
 import type { Area, EquipmentSlug, LoadDisplayBasis, LoadKind } from './catalog';
 
 /** Versionsnummer som sparas i varje plansnapshot (04 §4). */
-export const RULESET_VERSION = 'STYRKA-RULES/2.4.0' as const;
-export const PLANNER_VERSION = 'STYRKA-PLANNER/2.4.0' as const;
+export const RULESET_VERSION = 'STYRKA-RULES/2.5.0' as const;
+export const PLANNER_VERSION = 'STYRKA-PLANNER/2.5.0' as const;
 
 export type PlannedSetTarget = {
   kg: number | null;

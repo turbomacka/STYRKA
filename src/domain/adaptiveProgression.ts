@@ -8,7 +8,7 @@ import {
 } from './capacityProfile';
 
 /** Product heuristics, not physiological measurements. See the adaptation implementation plan. */
-export const ADAPTIVE_POLICY = { version: 'ADAPTIVE/2.4.0', confirmation: 2, hardConfirmation: 3, extraReps: 2, doseRepRatio: .8, retryWins: 2 } as const;
+export const ADAPTIVE_POLICY = { version: 'ADAPTIVE/2.5.0', confirmation: 2, hardConfirmation: 3, extraReps: 2, doseRepRatio: .8, retryWins: 2 } as const;
 export type TrainingLevel = { kg: number; reps: number; sets: number };
 export type AdaptiveEvidence = {
   version: string;
@@ -25,7 +25,7 @@ export type AdaptiveEvidence = {
   decision: string;
 };
 export type ProgressionOptions = {
-  previous: Recommendation; history: Exposure[]; experience?: Experience; increment: number;
+  previous: Recommendation; history: Exposure[]; capacityHistory?: Exposure[]; experience?: Experience; increment: number;
   impactedRegion: boolean; hold?: boolean; maxLoadKg?: number; minKg?: number;
   loadModel?: 'mass' | 'ordinal' | 'assistance' | 'added' | 'reps';
   availableLoads?: number[]; bodyweightKg?: number | null;
@@ -106,6 +106,7 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
   let confirmed:TrainingLevel|null=null, working:TrainingLevel|null=null, pending:TrainingLevel|null=null, wins=0;
   let chosen:TrainingLevel|null=null, chosenReason:AdaptiveEvidence['chosenReason']=null, dimensions:NonNullable<AdaptiveEvidence['chosenDimensions']>=[], chosenAt=-1;
   let latestMissBaseline:TrainingLevel|null=null, failureAt=-1, failureCount=0, releasedAt=-1, manualAt=-1;
+  let oneOffLightAt=-1, prevActualKg:number|null=null;
   for(const [index,e] of history.entries()) {
     const w=ordinary(e); if(!w.length)continue;
     const actual=level(w), prior=index>0?ordinary(history[index-1]):[];
@@ -124,6 +125,18 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
     });
     const reducedReps=consistent&&(w.every(s=>s.actualReps<=Math.max(s.plannedReps,originalReps(s))*ADAPTIVE_POLICY.doseRepRatio)||repeatedReduction);
     const problemChoice=a.impactedRegion&&(full||e.finished===true)&&consistent&&(reducedReps||reducedLoad||reducedSets);
+    // Autonomy without punishment: a single substantially lighter session (>15% below confirmed, no pain/impactedRegion)
+    // does not erase confirmed baseline capacity; repeating it adapts the baseline on session 2.
+    const priorWasSubstantiallyLighter=prevActualKg!==null&&confirmed!==null&&prevActualKg<=confirmed.kg*0.85+0.001;
+    const oneOffLighter=!a.impactedRegion&&confirmed!==null&&model==='mass'&&full&&consistent&&reducedLoad&&actual.kg<confirmed.kg*0.85-0.001&&!highEffort(w)&&w.every(positiveFeeling)&&!priorWasSubstantiallyLighter;
+    if(oneOffLighter) {
+      oneOffLightAt=index;
+      prevActualKg=actual.kg;
+      pending=null;
+      wins=0;
+      continue;
+    }
+    prevActualKg=actual.kg;
     // A changed load plus uniformly changed reps is a choice with positive/passable evidence.
     // Missing reps on the unchanged app trial are never a choice merely because it felt 'ok'.
     const manualChoice=full&&changedLoad&&(w.every(s=>s.actualReps>=Math.min(s.plannedReps,originalReps(s)))||!highEffort(w)&&(w.every(positiveFeeling)||goodRir(w)));
@@ -175,7 +188,7 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
     } else {pending=null;wins=0;}
   }
   const latest=history.at(-1),work=latest?ordinary(latest):[];
-  const fit = fitCapacityProfile(history, model, { bodyweightKg: a.bodyweightKg, supplied1RM: a.supplied1RM, nowUtc: a.nowUtc });
+  const fit = fitCapacityProfile(a.capacityHistory ?? history, model, { bodyweightKg: a.bodyweightKg, supplied1RM: a.supplied1RM, nowUtc: a.nowUtc });
   const capacity: AdaptiveEvidence['capacity'] = {
     estimatedMax: model === 'mass' && fit.summary.observations >= 2 ? fit.summary.estimated1RM : null,
     observations: model === 'mass' ? fit.summary.observations : 0,
@@ -216,6 +229,15 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
   if(chosenReason==='problem'&&chosen)r={...r,...chosen};
   if(latest.voluntaryAbort||!latest.complete)return finish(chosen?'USER_DOSE_ADAPTED':'PARTIAL_NOT_FAILURE');
   if(work.some(s=>s.technique==='poor'))return finish('TECHNIQUE_NOT_CONTROLLED');
+  const enoughEasyLatest=work.filter(easyFeeling).length>=Math.max(work.length===1?1:2,Math.ceil(work.length*2/3))&&!work.some(s=>['hard','maximal','too_heavy'].includes(s.effort??'')||(s.rir!==null&&s.rir<=1));
+  if(oneOffLightAt===history.length-1&&confirmed!==null) {
+    r.kg=enoughEasyLatest
+      ? confirmed.kg
+      : (snapDown(confirmed.kg*0.95,a.increment,a.availableLoads,a.minKg??0,a.maxLoadKg??Infinity)??confirmed.kg);
+    r.reps=confirmed.reps;
+    r.sets=confirmed.sets;
+    return finish('ONE_OFF_LIGHTER_SESSION_KEEPS_BASELINE');
+  }
   const actual=level(work),consistent=uniform(work),plannedMixed=isPlannedMixed(work),topBackoff=isTopAndBackoff(work,direction),success=successes.has(history.length-1);
   // Planned mixed sets and controlled top+backoff sets contribute observations and advance cleanly
   // without collapsing to MIXED_WORK_DOSE_HOLD or global minimum weight.
@@ -305,7 +327,18 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
     }
     return undefined;
   };
+  const isFreshWeightTrial = Boolean(latest.attempted && (!confirmed || Math.abs(actual.kg - confirmed.kg) > 0.001));
+  const controlledOk = work.every(s => s.effort === 'ok' && s.technique === 'controlled' && (s.rir === null || s.rir >= 2));
   if(!quickTrial&&!reviewTrial&&(!confirmed||!same(actual,confirmed))) {
+    if(controlledOk&&!chosenReason&&!a.hold&&!a.impactedRegion&&failureAt<0&&!isFreshWeightTrial&&actual.reps<r.bandMax&&fit.summary.observations>=2) {
+      const effNow=model==='assistance'?(a.bodyweightKg??0)-actual.kg:model==='added'?(a.bodyweightKg??0)+actual.kg:actual.kg;
+      const massLikeNow=model==='mass'||model==='added'||(model==='assistance'&&effNow>0);
+      const retryOk=!failed.has(key({...actual,reps:actual.reps+1}));
+      if(retryOk&&(!massLikeNow||predictFeasibility(fit,effNow,actual.reps+1,0).feasibleProb>=0.70)) {
+        r.reps=actual.reps+1;
+        return finish('DOUBLE_PROGRESS_REPS',{kg:r.kg!,reps:r.reps,sets:r.sets},{...actual});
+      }
+    }
     const varTargets = !chosenReason ? maybeStrategicVariation(r.kg!, r.reps) : undefined;
     if (varTargets) {
       r.kg = varTargets[0].kg;
@@ -335,6 +368,8 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
   };
   const relJump = candidate !== null && effective > 0 ? Math.abs(candidateEffective - effective) / effective : Infinity;
   const hasGoodMargin = goodRir(work) || enoughEasy;
+  // Prevent stimulus crash when stepping up in load (e.g. 50x10 -> 55x6, never 52.5x3; 60x6 -> 62.5x4).
+  const nextStepReps = Math.max(r.bandMin, Math.min(r.bandMax, base.reps - 2));
   const isHardHold = predominantlyHard(work);
   const stepOkForReps = (targetReps: number, sameReps: boolean): boolean => {
     if (!canMoveWeight || candidate === null || !canRetry({ kg: candidate, reps: targetReps, sets: base.sets })) return false;
@@ -347,11 +382,45 @@ export function adaptiveNext(a: ProgressionOptions): Recommendation {
       : pred.feasibleProb >= 0.65 && pred.conservativeReserve >= 0.8;
     return modelOk || (!sameReps && epleySupportedAt(targetReps));
   };
+  const allowProportionalJump =
+    quickTrial && isMassLike && !a.impactedRegion && !isHardHold && !reviewTrial &&
+    canMoveWeight && candidate !== null &&
+    (base.reps > r.bandMax || (!chosenReason && fit.summary.observations >= 2));
+  if (allowProportionalJump) {
+    const propReps = base.reps > r.bandMax ? r.bandMax : nextStepReps;
+    const maxJumpKg = direction === 1 ? base.kg * 1.10 + 1e-9 : base.kg * 0.90 - 1e-9;
+    let bestKg: number | null = null;
+    let cursor = base.kg;
+    for (let step = 0; step < 3; step++) {
+      const cKg = snapNextUp(cursor, direction, a.increment, a.availableLoads, a.minKg ?? 0, a.maxLoadKg ?? Infinity);
+      if (cKg === null) break;
+      if (direction === 1 ? cKg > maxJumpKg : cKg < maxJumpKg) break;
+      cursor = cKg;
+      if (!canRetry({ kg: cKg, reps: propReps, sets: base.sets })) continue;
+      const cEff = model === 'assistance' ? (a.bodyweightKg ?? 0) - cKg : model === 'added' ? (a.bodyweightKg ?? 0) + cKg : cKg;
+      if (!(effective > 0) || cEff <= 0) break;
+      const epleyCap = effective * (1 + (Math.min(base.reps, 12) + 1) / 30) / (1 + propReps / 30);
+      if (cEff > epleyCap + 1e-9) break;
+      if (fit.summary.observations >= 2) {
+        const pred = predictFeasibility(fit, cEff, propReps, 0);
+        if (pred.feasibleProb < 0.72 || pred.conservativeReserve < 1.2) continue;
+      } else if (base.reps <= r.bandMax) {
+        continue;
+      }
+      bestKg = cKg;
+    }
+    if (bestKg !== null && (Math.abs(bestKg - candidate!) > 1e-9 || base.reps > r.bandMax)) {
+      r.kg = bestKg;
+      r.reps = propReps;
+      r.reasons.push('PROPORTIONAL_EASY_LOAD_STEP');
+      return attempt(model === 'assistance' ? 'ASSISTANCE_REDUCED' : 'DOUBLE_PROGRESS_WEIGHT');
+    }
+  }
 
   // Candidate 1: classic ceiling / quick-trial weight step (preserves established double-progression anchor behavior).
-  const classicSupported = canMoveWeight && candidate !== null && canRetry({ kg: candidate, reps: r.bandMin, sets: base.sets }) && epleySupportedAt(r.bandMin) && r.bandMin <= base.reps;
+  const classicSupported = canMoveWeight && candidate !== null && canRetry({ kg: candidate, reps: nextStepReps, sets: base.sets }) && epleySupportedAt(nextStepReps) && nextStepReps <= base.reps;
   if (classicSupported && (base.reps >= r.bandMax || quickTrial)) {
-    r.kg = candidate; r.reps = r.bandMin;
+    r.kg = candidate; r.reps = nextStepReps;
     return attempt(model === 'assistance' ? 'ASSISTANCE_REDUCED' : 'DOUBLE_PROGRESS_WEIGHT');
   }
 

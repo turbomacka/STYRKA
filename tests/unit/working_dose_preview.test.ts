@@ -25,7 +25,7 @@ it('75 x 6 stays the moderate working dose while light mode derives a lighter ro
   expect(lightDerived.reps).toBe(8);
   const improved=performed('bench_press','2026-11-03T16:00:00.000Z',{...h[1].plan,kg:77.5},sets(2,{kg:77.5,reps:6,rir:null,perceivedEffort:'ok'}));
   expect(prescribe({...args,mode:'moderate',history:[...h,improved]}).kg).toBe(77.5);
-  const recovery={version:'RECOVERY/3.2.0' as const,modeCap:'light' as const,activeHours:17,reason:'RECOVERY_MATCHED_WORK' as const,residualDose:5,workReps:12};
+  const recovery={version:'RECOVERY/3.3.0' as const,modeCap:'light' as const,activeHours:17,reason:'RECOVERY_MATCHED_WORK' as const,residualDose:5,workReps:12};
   const light=prescribe({...args,mode:'moderate',gate:{...args.gate,recovery}});
   expect(light).toMatchObject({kg:67.5,reps:6,doseContext:{workingLevel:{kg:75,reps:6,sets:2}}});
   const recoveryWork=performed('bench_press','2026-11-03T16:00:00.000Z',light,sets(2,{kg:67.5,reps:6,plannedReps:6,rir:null,perceivedEffort:'ok'}));

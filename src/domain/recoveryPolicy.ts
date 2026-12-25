@@ -7,11 +7,11 @@ import { successfulDoseExposure } from './trainingDose';
 
 /** Product heuristics, not measured recovery or clinical thresholds. No kg comparison across equipment. */
 export const RECOVERY_POLICY = {
-  version: 'RECOVERY/3.2.0',
-  halfLifeHours: 24,
+  version: 'RECOVERY/3.3.0',
+  halfLifeHours: 22,
   /** Product safeguards, sensitivity-tested rather than physiological constants. */
-  moderateThreshold: .7,
-  lightThreshold: 1.6,
+  moderateThreshold: 0.78,
+  lightThreshold: 1.75,
   minimumComparableOutcomes: 3,
   maximumToleranceMultiplier: 1.5,
 } as const;
@@ -111,7 +111,7 @@ export function assessRecovery(id: ExerciseId, history: PerformedExercise[], now
     const own=work.filter(w=>w.side===side&&w.age<=14*24);
     const score=own.reduce((n,w)=>n+w.dose*Math.pow(2,-w.age/halfLife),0);
     if(score<=0) continue;
-    const tolerance=variant==='individual'?observedTolerance(id,history,work,side,now,halfLife,configuration):{comparableOutcomes:0,moderateThreshold:variant==='gentle'?.9:RECOVERY_POLICY.moderateThreshold};
+    const tolerance=variant==='individual'?observedTolerance(id,history,work,side,now,halfLife,configuration):{comparableOutcomes:0,moderateThreshold:variant==='gentle'?.82:RECOVERY_POLICY.moderateThreshold};
     // Repeated ordinary outcomes may relax a mild generic hold. They never erase
     // the high-dose guard, current warnings, explicit limits or a new adverse outcome.
     const modeCap=score>=RECOVERY_POLICY.lightThreshold?'light':score>=tolerance.moderateThreshold?'moderate':null;

@@ -21,7 +21,7 @@ describe('recovery policy: dose, effort and movement overlap', () => {
     [1, 'ok', 23.99, null], [1, 'ok', 24, null],
     [2, 'hard', 47.99, null], [2, 'hard', 48, null],
     [1, 'maximal', 30, null], [3, 'ok', 30, 'moderate'],
-    [3, 'easy', 20, 'moderate'], [3, 'easy', 30, 'moderate'],
+    [3, 'easy', 20, 'moderate'], [3, 'easy', 30, null],
     [6, 'easy', 30, 'moderate'],
   ] as const)('%i %s sets after %s hours -> %s cap', (n, feeling, hours, cap) => {
     expect(assessRecovery('squat', [work('squat', n, hours, feeling)], NOW).modeCap).toBe(cap);
@@ -76,6 +76,7 @@ describe('recovery policy: dose, effort and movement overlap', () => {
     expect(assessRecovery(h.exerciseId,[h],NOW).modeCap).toBeNull();
     h.sets[0].status = 'partial'; h.sets[0].detail!.performances = [h.sets[0].detail!.performances[0]];
     h.sets[0].detail!.performances[0].effort = 'maximal';
+    h.sets[0].detail!.performances[0].completedAt = hoursBefore(NOW, 20);
     expect(assessRecovery(h.exerciseId,[h],NOW).modeCap).toBe('moderate');
     expect(assessRecovery(h.exerciseId,[h],NOW,{...c,executionMode:'single_side',startingSide:'left'}).modeCap).toBeNull();
   });

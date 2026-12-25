@@ -9,11 +9,11 @@
   "scenarios": 11,
   "experienceInvariant": true,
   "safetyViolationsV24": 0,
-  "totalEarlyStepsV24": 196,
+  "totalEarlyStepsV24": 181,
   "totalStrategicVariationsV24": 30,
-  "totalAnchorRollbacksV24": 17,
-  "meanRelError1RM": 0.0388,
-  "meanHeuristicSpanCoverage": 0.806,
+  "totalAnchorRollbacksV24": 15,
+  "meanRelError1RM": 0.0458,
+  "meanHeuristicSpanCoverage": 0.748,
   "limitation": "Syntetiska styrkebanan är exogent förutbestämd (oberoende av rekommendationerna). Simuleringen utvärderar beslutsbeteende, säkerhet, erfarenhetsinvarians och skattningsfel — INTE fysiologisk orsakseffekt.",
   "results": [
     {
@@ -85,14 +85,14 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 8,
+      "earlySteps": 7,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 37,
-      "finalKg": 92.5,
+      "finalKg": 90,
       "meanAbsRelErr1RM": 0.0152,
       "heuristicSpanCoverage": 1
     },
@@ -101,14 +101,14 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 8,
+      "earlySteps": 7,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 37,
-      "finalKg": 92.5,
+      "finalKg": 90,
       "meanAbsRelErr1RM": 0.0152,
       "heuristicSpanCoverage": 1
     },
@@ -181,15 +181,15 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 6,
+      "earlySteps": 5,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 38,
-      "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.0114,
+      "finalKg": 90,
+      "meanAbsRelErr1RM": 0.0118,
       "heuristicSpanCoverage": 1
     },
     {
@@ -197,15 +197,15 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 6,
+      "earlySteps": 5,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 38,
-      "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.0114,
+      "finalKg": 90,
+      "meanAbsRelErr1RM": 0.0118,
       "heuristicSpanCoverage": 1
     },
     {
@@ -235,10 +235,10 @@
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 24,
+      "heavyExposures": 26,
       "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.077,
-      "heuristicSpanCoverage": 0.477
+      "meanAbsRelErr1RM": 0.0829,
+      "heuristicSpanCoverage": 0.341
     },
     {
       "scenario": "low-k-endurance-profile",
@@ -251,10 +251,10 @@
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 24,
+      "heavyExposures": 26,
       "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.077,
-      "heuristicSpanCoverage": 0.477
+      "meanAbsRelErr1RM": 0.0829,
+      "heuristicSpanCoverage": 0.341
     },
     {
       "scenario": "high-k-strength-profile",
@@ -285,7 +285,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 72.5,
-      "meanAbsRelErr1RM": 0.1183,
+      "meanAbsRelErr1RM": 0.1184,
       "heuristicSpanCoverage": 0
     },
     {
@@ -301,7 +301,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 72.5,
-      "meanAbsRelErr1RM": 0.1183,
+      "meanAbsRelErr1RM": 0.1184,
       "heuristicSpanCoverage": 0
     },
     {
@@ -325,15 +325,15 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 10,
+      "earlySteps": 9,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 21,
-      "finalKg": 100,
-      "meanAbsRelErr1RM": 0.0469,
+      "finalKg": 97.5,
+      "meanAbsRelErr1RM": 0.0457,
       "heuristicSpanCoverage": 0.682
     },
     {
@@ -341,15 +341,15 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 10,
+      "earlySteps": 9,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 21,
-      "finalKg": 100,
-      "meanAbsRelErr1RM": 0.0469,
+      "finalKg": 97.5,
+      "meanAbsRelErr1RM": 0.0457,
       "heuristicSpanCoverage": 0.682
     },
     {
@@ -429,7 +429,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 75,
-      "meanAbsRelErr1RM": 0.1043,
+      "meanAbsRelErr1RM": 0.1042,
       "heuristicSpanCoverage": 0.227
     },
     {
@@ -445,7 +445,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 75,
-      "meanAbsRelErr1RM": 0.1043,
+      "meanAbsRelErr1RM": 0.1042,
       "heuristicSpanCoverage": 0.227
     },
     {
@@ -469,32 +469,32 @@
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 1,
+      "earlySteps": 0,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 25,
-      "finalKg": 60,
-      "meanAbsRelErr1RM": 0.0324,
-      "heuristicSpanCoverage": 0.795
+      "heavyExposures": 0,
+      "finalKg": 40,
+      "meanAbsRelErr1RM": 0.1172,
+      "heuristicSpanCoverage": 0.159
     },
     {
       "scenario": "coarse-steps",
       "genModel": "hyperbolic",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 1,
+      "earlySteps": 0,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 25,
-      "finalKg": 60,
-      "meanAbsRelErr1RM": 0.0324,
-      "heuristicSpanCoverage": 0.795
+      "heavyExposures": 0,
+      "finalKg": 40,
+      "meanAbsRelErr1RM": 0.1172,
+      "heuristicSpanCoverage": 0.159
     },
     {
       "scenario": "short-rest-fatigue",
@@ -525,7 +525,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 87.5,
-      "meanAbsRelErr1RM": 0.022,
+      "meanAbsRelErr1RM": 0.0194,
       "heuristicSpanCoverage": 1
     },
     {
@@ -541,7 +541,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 87.5,
-      "meanAbsRelErr1RM": 0.022,
+      "meanAbsRelErr1RM": 0.0194,
       "heuristicSpanCoverage": 1
     },
     {
@@ -613,15 +613,15 @@
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 8,
+      "earlySteps": 7,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 35,
-      "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.0153,
+      "finalKg": 90,
+      "meanAbsRelErr1RM": 0.0157,
       "heuristicSpanCoverage": 1
     },
     {
@@ -629,15 +629,15 @@
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 8,
+      "earlySteps": 7,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 35,
-      "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.0153,
+      "finalKg": 90,
+      "meanAbsRelErr1RM": 0.0157,
       "heuristicSpanCoverage": 1
     },
     {
@@ -709,15 +709,15 @@
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 6,
+      "earlySteps": 5,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 38,
-      "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.0154,
+      "finalKg": 90,
+      "meanAbsRelErr1RM": 0.0156,
       "heuristicSpanCoverage": 1
     },
     {
@@ -725,15 +725,15 @@
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 6,
+      "earlySteps": 5,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
       "heavyExposures": 38,
-      "finalKg": 92.5,
-      "meanAbsRelErr1RM": 0.0154,
+      "finalKg": 90,
+      "meanAbsRelErr1RM": 0.0156,
       "heuristicSpanCoverage": 1
     },
     {
@@ -765,7 +765,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 80,
-      "meanAbsRelErr1RM": 0.0416,
+      "meanAbsRelErr1RM": 0.0413,
       "heuristicSpanCoverage": 1
     },
     {
@@ -781,7 +781,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 80,
-      "meanAbsRelErr1RM": 0.0416,
+      "meanAbsRelErr1RM": 0.0413,
       "heuristicSpanCoverage": 1
     },
     {
@@ -813,7 +813,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 80,
-      "meanAbsRelErr1RM": 0.0416,
+      "meanAbsRelErr1RM": 0.0413,
       "heuristicSpanCoverage": 1
     },
     {
@@ -829,7 +829,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 80,
-      "meanAbsRelErr1RM": 0.0416,
+      "meanAbsRelErr1RM": 0.0413,
       "heuristicSpanCoverage": 1
     },
     {
@@ -853,32 +853,32 @@
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 9,
+      "earlySteps": 6,
       "missedTrials": 0,
-      "weightReversals": 2,
+      "weightReversals": 1,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 20,
-      "finalKg": 100,
-      "meanAbsRelErr1RM": 0.0499,
-      "heuristicSpanCoverage": 0.614
+      "heavyExposures": 22,
+      "finalKg": 92.5,
+      "meanAbsRelErr1RM": 0.0483,
+      "heuristicSpanCoverage": 0.591
     },
     {
       "scenario": "noisy-effort-and-readiness",
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 9,
+      "earlySteps": 6,
       "missedTrials": 0,
-      "weightReversals": 2,
+      "weightReversals": 1,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 20,
-      "finalKg": 100,
-      "meanAbsRelErr1RM": 0.0499,
-      "heuristicSpanCoverage": 0.614
+      "heavyExposures": 22,
+      "finalKg": 92.5,
+      "meanAbsRelErr1RM": 0.0483,
+      "heuristicSpanCoverage": 0.591
     },
     {
       "scenario": "detraining-breaks",
@@ -957,7 +957,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 75,
-      "meanAbsRelErr1RM": 0.109,
+      "meanAbsRelErr1RM": 0.1089,
       "heuristicSpanCoverage": 0.205
     },
     {
@@ -973,7 +973,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 75,
-      "meanAbsRelErr1RM": 0.109,
+      "meanAbsRelErr1RM": 0.1089,
       "heuristicSpanCoverage": 0.205
     },
     {
@@ -997,32 +997,32 @@
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 1,
+      "earlySteps": 0,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 23,
-      "finalKg": 60,
-      "meanAbsRelErr1RM": 0.0337,
-      "heuristicSpanCoverage": 0.795
+      "heavyExposures": 0,
+      "finalKg": 40,
+      "meanAbsRelErr1RM": 0.1189,
+      "heuristicSpanCoverage": 0.091
     },
     {
       "scenario": "coarse-steps",
       "genModel": "brzycki",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 1,
+      "earlySteps": 0,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 23,
-      "finalKg": 60,
-      "meanAbsRelErr1RM": 0.0337,
-      "heuristicSpanCoverage": 0.795
+      "heavyExposures": 0,
+      "finalKg": 40,
+      "meanAbsRelErr1RM": 0.1189,
+      "heuristicSpanCoverage": 0.091
     },
     {
       "scenario": "short-rest-fatigue",
@@ -1053,7 +1053,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 82.5,
-      "meanAbsRelErr1RM": 0.0648,
+      "meanAbsRelErr1RM": 0.0635,
       "heuristicSpanCoverage": 0.932
     },
     {
@@ -1069,7 +1069,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 82.5,
-      "meanAbsRelErr1RM": 0.0648,
+      "meanAbsRelErr1RM": 0.0635,
       "heuristicSpanCoverage": 0.932
     },
     {
@@ -1141,32 +1141,32 @@
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 6,
+      "earlySteps": 5,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 35,
+      "heavyExposures": 32,
       "finalKg": 87.5,
-      "meanAbsRelErr1RM": 0.0282,
-      "heuristicSpanCoverage": 0.955
+      "meanAbsRelErr1RM": 0.0242,
+      "heuristicSpanCoverage": 1
     },
     {
       "scenario": "slow-growth-bench",
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 6,
+      "earlySteps": 5,
       "missedTrials": 0,
       "weightReversals": 0,
       "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 35,
+      "heavyExposures": 32,
       "finalKg": 87.5,
-      "meanAbsRelErr1RM": 0.0282,
-      "heuristicSpanCoverage": 0.955
+      "meanAbsRelErr1RM": 0.0242,
+      "heuristicSpanCoverage": 1
     },
     {
       "scenario": "plateau-squat",
@@ -1285,7 +1285,7 @@
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 3,
+      "earlySteps": 2,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
@@ -1293,7 +1293,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 85,
-      "meanAbsRelErr1RM": 0.014,
+      "meanAbsRelErr1RM": 0.0128,
       "heuristicSpanCoverage": 1
     },
     {
@@ -1301,7 +1301,7 @@
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 3,
+      "earlySteps": 2,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
@@ -1309,7 +1309,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 85,
-      "meanAbsRelErr1RM": 0.014,
+      "meanAbsRelErr1RM": 0.0128,
       "heuristicSpanCoverage": 1
     },
     {
@@ -1333,7 +1333,7 @@
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 3,
+      "earlySteps": 2,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
@@ -1341,7 +1341,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 85,
-      "meanAbsRelErr1RM": 0.014,
+      "meanAbsRelErr1RM": 0.0128,
       "heuristicSpanCoverage": 1
     },
     {
@@ -1349,7 +1349,7 @@
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 3,
+      "earlySteps": 2,
       "missedTrials": 0,
       "weightReversals": 2,
       "anchorRollbacks": 0,
@@ -1357,7 +1357,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 85,
-      "meanAbsRelErr1RM": 0.014,
+      "meanAbsRelErr1RM": 0.0128,
       "heuristicSpanCoverage": 1
     },
     {
@@ -1485,7 +1485,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 75,
-      "meanAbsRelErr1RM": 0.1025,
+      "meanAbsRelErr1RM": 0.1024,
       "heuristicSpanCoverage": 0.227
     },
     {
@@ -1501,7 +1501,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 75,
-      "meanAbsRelErr1RM": 0.1025,
+      "meanAbsRelErr1RM": 0.1024,
       "heuristicSpanCoverage": 0.227
     },
     {
@@ -1525,32 +1525,32 @@
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "novice",
-      "earlySteps": 2,
-      "missedTrials": 2,
-      "weightReversals": 3,
-      "anchorRollbacks": 2,
+      "earlySteps": 0,
+      "missedTrials": 0,
+      "weightReversals": 0,
+      "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 21,
-      "finalKg": 55,
-      "meanAbsRelErr1RM": 0.0486,
-      "heuristicSpanCoverage": 0.614
+      "heavyExposures": 0,
+      "finalKg": 40,
+      "meanAbsRelErr1RM": 0.1172,
+      "heuristicSpanCoverage": 0.159
     },
     {
       "scenario": "coarse-steps",
       "genModel": "mayhew",
       "engine": "v2.4",
       "expLabel": "experienced",
-      "earlySteps": 2,
-      "missedTrials": 2,
-      "weightReversals": 3,
-      "anchorRollbacks": 2,
+      "earlySteps": 0,
+      "missedTrials": 0,
+      "weightReversals": 0,
+      "anchorRollbacks": 0,
       "strategicVariations": 1,
       "safetyViolations": 0,
-      "heavyExposures": 21,
-      "finalKg": 55,
-      "meanAbsRelErr1RM": 0.0486,
-      "heuristicSpanCoverage": 0.614
+      "heavyExposures": 0,
+      "finalKg": 40,
+      "meanAbsRelErr1RM": 0.1172,
+      "heuristicSpanCoverage": 0.159
     },
     {
       "scenario": "short-rest-fatigue",
@@ -1581,7 +1581,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 90,
-      "meanAbsRelErr1RM": 0.0072,
+      "meanAbsRelErr1RM": 0.0081,
       "heuristicSpanCoverage": 1
     },
     {
@@ -1597,7 +1597,7 @@
       "safetyViolations": 0,
       "heavyExposures": 0,
       "finalKg": 90,
-      "meanAbsRelErr1RM": 0.0072,
+      "meanAbsRelErr1RM": 0.0081,
       "heuristicSpanCoverage": 1
     }
   ]

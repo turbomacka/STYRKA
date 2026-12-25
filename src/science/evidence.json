@@ -6,11 +6,11 @@
     "reviewed_at": "2026-10-10",
     "warning_sv": "Evidensregistret är beskrivande: det validerar inte STYRKA:s rekommendationsmotor eller medicinsk säkerhet."
   },
-  "methodVersion": "STYRKA-METOD/2.4.0",
-  "ruleSetVersion": "STYRKA-RULES/2.4.0",
-  "engineVersion": "2.4.0",
+  "methodVersion": "STYRKA-METOD/2.5.0",
+  "ruleSetVersion": "STYRKA-RULES/2.5.0",
+  "engineVersion": "2.5.0",
   "substitutionCatalogVersion": "SUBST/1.2.0",
-  "lastSubstantiveUpdate": "2026-12-23",
+  "lastSubstantiveUpdate": "2026-12-25",
   "verificationNote": "Källor och påståenden kommer från produktägarens evidensregister (schema 1.0.0, granskat 2026-10-10). DOI och länkar kontrollerade mot Crossref, PMC och utgivarnas sidor 2026-10-11. Innehållet är en sammanfattning för allmänheten, inte en fullständig granskning av varje studie. Förnyad granskning 2026-10-22: tillgängliga abstracts och öppna förlagstexter. Numeriska ramper och överföringsandelar är dokumenterade produktheuristiker. Förstaförfattaren för DOI 10.1007/s42978-025-00361-9 är Neves enligt förlaget. Riktad granskning 2026-10-23 av progression, dos, RIR och kliniska begränsningar. Exakta försöks-, bekräftelse- och återhämtningsregler är produktantaganden, inte kliniskt validerade mått.",
   "sources": [
     {
@@ -747,6 +747,8 @@
         "DOUBLE_PROGRESS_REPS",
         "DOUBLE_PROGRESS_WEIGHT",
         "CAPACITY_SUPPORTED_WEIGHT_STEP",
+        "PROPORTIONAL_EASY_LOAD_STEP",
+        "ONE_OFF_LIGHTER_SESSION_KEEPS_BASELINE",
         "STEP_EXCEEDS_PROGRESS_CAP",
         "NO_EXPOSURE_YET",
         "EQUIPMENT_BRIDGE_REPS",

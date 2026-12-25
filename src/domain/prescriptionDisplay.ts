@@ -10,6 +10,28 @@ export function prescriptionSignature(p: DisplayPrescription): string {
     seconds:p.targetSeconds??null,load:p.targetLoadValue??null,second:p.targetSecondLoadValue??null,
     sides:p.sideTargets??null,setTargets:p.setTargets??null,configuration:p.configuration??null,kind:p.loadKind,basis:p.loadBasis??null});
 }
+export function displayIntensityLabel(
+  p: Pick<PlannedExercise, 'mode'> &
+    Partial<Pick<PlannedExercise, 'kg' | 'reps' | 'calibration' | 'state' | 'reasons' | 'estimatedOneRM' | 'adaptive' | 'recommendation'>>,
+): string {
+  const reasons = p.reasons ?? [];
+  const reps = p.reps ?? 0;
+  if (p.calibration) return 'Kalibrering';
+  if (p.state === 'restart' || reasons.includes('RESTART_AFTER_13D') || reasons.includes('RESTART_28D')) return 'Omstart';
+  if (reasons.includes('TEMPORARY_LOAD_REDUCED') || reasons.includes('RECOVERY_MODE_REDUCED')) return 'Återhämtning';
+  if (reasons.some((r) => r.startsWith('STARTING_LOAD_'))) return 'Startvikt';
+  if (p.mode === 'heavy') {
+    const refMax = p.adaptive?.capacityProfile?.estimated1RM ?? p.adaptive?.capacity?.estimatedMax ?? p.estimatedOneRM ?? null;
+    if (p.kg != null && p.kg > 0 && refMax !== null && refMax > 0) {
+      const rel = p.kg / refMax;
+      if (rel < 0.62 || reps >= 10) return 'Lätt';
+      if (rel < 0.72 || reps >= 8) return 'Medel';
+    } else if (reps >= 10) return 'Lätt';
+    else if (reps >= 8) return 'Medel';
+  }
+  return { heavy: 'Tung', moderate: 'Medel', light: 'Lätt' }[p.mode];
+}
+
 export function prescriptionText(p: DisplayPrescription): string {
   const c=p.configuration, equipment=c?.equipment;
   const perSide=c ? ['sequential','alternating'].includes(c.executionMode) : exercise(p.exerciseId).unilateral && exercise(p.exerciseId).catalogSince!=='1.0.0';
